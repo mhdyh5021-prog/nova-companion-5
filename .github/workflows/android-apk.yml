@@ -2,6 +2,10 @@ name: Nova Companion Android APK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'Nova_Companion_5.0_Android_Source.zip'
+      - '.github/workflows/android-apk.yml'
 
 jobs:
   build:
@@ -16,18 +20,18 @@ jobs:
           Write-Host "Searching for ZIP file..."
           $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter "Nova_Companion_5.0_Android_Source.zip" | Select-Object -First 1
           if (-not $zip) { throw "ZIP file not found!" }
-          
+
           Write-Host "Extracting..."
           $tempExtract = Join-Path $env:GITHUB_WORKSPACE "_temp_extract"
           Expand-Archive -Path $zip.FullName -DestinationPath $tempExtract -Force
-          
+
           # Find the root folder containing START_HERE_FA.txt
           $startFile = Get-ChildItem -Path $tempExtract -Recurse -Filter "START_HERE_FA.txt" | Select-Object -First 1
           if (-not $startFile) { throw "START_HERE_FA.txt not found inside ZIP!" }
-          
+
           $sourceRoot = $startFile.Directory.FullName
           Write-Host "Project root found at: $sourceRoot"
-          
+
           # Copy everything to the workspace root
           Copy-Item -Path (Join-Path $sourceRoot "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
           Write-Host "Files successfully moved to GitHub root."
@@ -46,10 +50,13 @@ jobs:
 
       - name: Build APK
         shell: pwsh
+        env:
+          # Work around Kotlin incremental-cache close failures seen on the Windows runner.
+          GRADLE_OPTS: "-Dorg.gradle.project.kotlin.incremental=false -Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process -Dorg.gradle.parallel=false"
         run: |
           Write-Host "Navigating to mobile folder..."
           cd mobile
-          
+
           if (Test-Path "tools/build_android.ps1") {
               Write-Host "Running official project build script..."
               .\tools\build_android.ps1

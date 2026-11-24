@@ -1,0 +1,7 @@
+NOVA COMPANION 5.0 — ANDROID SOURCE PACKAGE
+
+این بسته سورس Flutter و مسیر ساخت APK را دارد؛ خود APK در آن موجود نیست.
+
+برای Build خودکار، کل محتوای همین پوشه را در ریشهٔ یک GitHub Repository که خودتان کنترل می‌کنید Commit کنید، سپس از Actions، Workflow با نام Nova Companion Android APK را Run کنید. راهنمای کامل در BUILD_ANDROID_ON_GITHUB_FA.md است.
+
+وضعیت تست: 80 بررسی ایستای موبایل موفق؛ 13 تست Dart و APK تا اجرای Workflow اجرا نشده‌اند.

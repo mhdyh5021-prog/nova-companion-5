@@ -2,31 +2,41 @@ name: Nova Companion Android APK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "Nova_Companion_5.0_Android_Source.zip"
-      - ".github/workflows/android-apk.yml"
 
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Checkout
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Locate and extract ZIP
+      - name: Extract ZIP and Setup Root
         shell: pwsh
         run: |
-          $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter "*.zip" | Select-Object -First 1
-          if (-not $zip) { throw "ZIP file not found in repository" }
-          Write-Host "Found ZIP: $($zip.FullName)"
-          $extractDir = Join-Path $env:GITHUB_WORKSPACE "_extracted"
-          Expand-Archive -Path $zip.FullName -DestinationPath $extractDir -Force
-          $pubspec = Get-ChildItem -Path $extractDir -Recurse -Filter "pubspec.yaml" | Select-Object -First 1
-          if (-not $pubspec) { throw "pubspec.yaml not found inside ZIP" }
-          $projectDir = $pubspec.Directory.FullName
-          Write-Host "Project directory: $projectDir"
-          "PROJECT_DIR=$projectDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Searching for ZIP file..."
+          $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter "Nova_Companion_5.0_Android_Source.zip" | Select-Object -First 1
+          if (-not $zip) { throw "ZIP file not found!" }
+          
+          Write-Host "Extracting..."
+          $tempExtract = Join-Path $env:GITHUB_WORKSPACE "_temp_extract"
+          Expand-Archive -Path $zip.FullName -DestinationPath $tempExtract -Force
+          
+          # Find the root folder containing START_HERE_FA.txt
+          $startFile = Get-ChildItem -Path $tempExtract -Recurse -Filter "START_HERE_FA.txt" | Select-Object -First 1
+          if (-not $startFile) { throw "START_HERE_FA.txt not found inside ZIP!" }
+          
+          $sourceRoot = $startFile.Directory.FullName
+          Write-Host "Project root found at: $sourceRoot"
+          
+          # Copy everything to the workspace root
+          Copy-Item -Path (Join-Path $sourceRoot "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
+          Write-Host "Files successfully moved to GitHub root."
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -34,28 +44,26 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Ensure Android host and build
+      - name: Build APK
         shell: pwsh
-        working-directory: ${{ env.PROJECT_DIR }}
         run: |
-          flutter --version
-          flutter pub get
-          if (-not (Test-Path "android")) {
-            flutter create --platforms=android --project-name nova_companion .
+          Write-Host "Navigating to mobile folder..."
+          cd mobile
+          
+          if (Test-Path "tools/build_android.ps1") {
+              Write-Host "Running official project build script..."
+              .\tools\build_android.ps1
+          } else {
+              Write-Host "Official script not found. Running manual Flutter build..."
+              flutter pub get
+              flutter build apk --debug --target-platform android-arm64
           }
-          flutter build apk --debug --target-platform android-arm64
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Nova_Companion_5.0_Android_ARM64_Debug
-          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
+          path: |
+            NOVA_ANDROID_OUTPUT/*.apk
+            mobile/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
-
-      - name: Upload build report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Nova_Companion_5.0_Android_Build_Diagnostics
-          path: ${{ env.PROJECT_DIR }}/build/
-          if-no-files-found: ignore

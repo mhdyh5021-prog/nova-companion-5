@@ -1,0 +1,61 @@
+name: Nova Companion Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Nova_Companion_5.0_Android_Source.zip"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Locate and extract ZIP
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter "*.zip" | Select-Object -First 1
+          if (-not $zip) { throw "ZIP file not found in repository" }
+          Write-Host "Found ZIP: $($zip.FullName)"
+          $extractDir = Join-Path $env:GITHUB_WORKSPACE "_extracted"
+          Expand-Archive -Path $zip.FullName -DestinationPath $extractDir -Force
+          $pubspec = Get-ChildItem -Path $extractDir -Recurse -Filter "pubspec.yaml" | Select-Object -First 1
+          if (-not $pubspec) { throw "pubspec.yaml not found inside ZIP" }
+          $projectDir = $pubspec.Directory.FullName
+          Write-Host "Project directory: $projectDir"
+          "PROJECT_DIR=$projectDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Ensure Android host and build
+        shell: pwsh
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          flutter --version
+          flutter pub get
+          if (-not (Test-Path "android")) {
+            flutter create --platforms=android --project-name nova_companion .
+          }
+          flutter build apk --debug --target-platform android-arm64
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nova_Companion_5.0_Android_ARM64_Debug
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload build report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nova_Companion_5.0_Android_Build_Diagnostics
+          path: ${{ env.PROJECT_DIR }}/build/
+          if-no-files-found: ignore

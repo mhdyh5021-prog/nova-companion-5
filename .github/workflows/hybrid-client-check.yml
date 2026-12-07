@@ -1,0 +1,26 @@
+name: Nova Hybrid Client Checks
+
+on:
+  push:
+    branches: [feature/secure-ai-backend-foundation]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/hybrid-client-check.yml"
+  pull_request:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/hybrid-client-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  desktop-router:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run router policy tests
+        run: python -m unittest discover -s desktop/tests -v

@@ -1,0 +1,1 @@
+"""Nova Companion backend package."""

@@ -1,1 +1,103 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nova Work Manager</title><style>body{margin:0;background:#0d1220;color:#f3f5ff;font:15px Tahoma;line-height:1.8}.w{max-width:950px;margin:auto;padding:20px}.card{background:#182338;border:1px solid #2b3850;border-radius:16px;padding:17px;margin:13px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.muted{color:#a4b0c4;font-size:12px}input,button{background:#101a2b;color:#fff;border:1px solid #35445e;border-radius:9px;padding:10px}button{cursor:pointer;background:#9b8cff;color:#101522;font-weight:bold}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.day{background:#111c2e;border:1px solid #2b3850;border-radius:8px;padding:8px;min-height:55px;font-size:12px}.day small{display:block;color:#64d6e7}.v{font-size:24px;font-weight:bold;color:#a18bff}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}label{display:grid;gap:4px;font-size:12px;color:#a4b0c4}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:9px;border-bottom:1px solid #2b3850;font-size:13px}@media(max-width:500px){.w{padding:12px}.day{padding:4px;font-size:10px}}</style></head><body><main class="w"><a href="index.html" style="color:#64d6e7">← بازگشت به Nova</a><h1>Nova Work Manager</h1><p class="muted">مدیریت شیفت، شمارش روزهای باقی‌مانده، ثبت حضور و تخمین حقوق</p><div class="grid"><div class="card">ساعات برنامه‌ریزی‌شده ماه<div class="v" id="hours">—</div></div><div class="card">روزهای کاری باقی‌مانده<div class="v" id="left">—</div></div><div class="card">شیفت بعدی<div class="v" id="next">—</div><div id="timer" class="muted"></div></div><div class="card">حقوق تخمینی<div class="v" id="pay">—</div></div></div><section class="card"><h3>تقویم ماه جاری</h3><div id="month" class="muted"></div><div class="days" id="calendar"></div></section><section class="card"><h3>الگوی شیفت هفتگی</h3><table><tbody id="week"></tbody></table></section><section class="card"><h3>ثبت کارکرد</h3><div class="row"><label>تاریخ<input id="date" type="date"></label><label>ورود<input id="inn" type="time"></label><label>خروج<input id="out" type="time"></label><button id="save">ذخیره کارکرد</button></div><p class="muted">سوابق روی همین مرورگر ذخیره می‌شوند؛ هنوز به حساب Nova یا نسخه Android همگام نیستند.</p><table><tbody id="records"></tbody></table></section><p class="muted">اعلان مرورگر در این نسخه زمان‌بندی پس‌زمینه تضمین‌شده ندارد. برای آلارم در زمان بسته بودن سایت به Push و سرویس سمت سرور نیاز است.</p></main><script>const names=["یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه"],sh={0:["12:00","16:30"],1:["10:00","22:00"],2:["10:00","15:00"],3:["16:00","22:00"],4:["12:00","16:30"],5:null,6:["10:00","22:00"]},$=x=>document.getElementById(x),fa=x=>new Intl.NumberFormat("fa-IR").format(x),dur=s=>{if(!s)return 0;let a=s[0].split(":").map(Number),b=s[1].split(":").map(Number);return (b[0]*60+b[1]-a[0]*60-a[1])/60},iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");let rec=JSON.parse(localStorage.getItem("nova_work_records")||"[]");function render(){let n=new Date(),y=n.getFullYear(),m=n.getMonth(),last=new Date(y,m+1,0).getDate(),sum=0,left=0;for(let d=1;d<=last;d++){let s=sh[new Date(y,m,d).getDay()];sum+=dur(s);if(d>=n.getDate()&&s)left++}$("hours").textContent=fa(sum)+" ساعت";$("left").textContent=fa(left)+" روز";$("pay").textContent=fa(Math.round(45000000*sum/(last*12)))+" تومان";$("month").textContent=new Intl.DateTimeFormat("fa-IR",{month:"long",year:"numeric"}).format(n);$("week").innerHTML=[6,0,1,2,3,4,5].map(i=>"<tr><td>"+names[i]+"</td><td>"+(sh[i]?sh[i].join(" تا "):"تعطیل")+"</td><td>"+(sh[i]?fa(dur(sh[i]))+" ساعت":"—")+"</td></tr>").join("");let f=new Date(y,m,1).getDay(),h="";for(let i=0;i<f;i++)h+="<div></div>";for(let d=1;d<=last;d++){let s=sh[new Date(y,m,d).getDay()];h+="<div class=\"day\">"+fa(d)+"<small>"+(s?s.join("–"):"تعطیل")+"</small></div>"}$("calendar").innerHTML=h;let next=null;for(let i=0;i<10;i++){let d=new Date(y,m,n.getDate()+i),s=sh[d.getDay()];if(!s)continue;let t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),...s[0].split(":").map(Number));if(t>n){next={t:t,s:s};break}}$("next").textContent=next?next.s.join("–"):"—";if(next){let mm=next.t-new Date();$("timer").textContent="تا شروع: "+fa(Math.floor(mm/3600000))+" ساعت و "+fa(Math.floor(mm%3600000/60000))+" دقیقه"}$("records").innerHTML=rec.map(r=>"<tr><td>"+r.d+"</td><td>"+r.i+"</td><td>"+r.o+"</td><td>"+fa(r.h)+" ساعت</td></tr>").join("")} $("date").value=iso(new Date());$("save").onclick=()=>{let d=$("date").value,i=$("inn").value,o=$("out").value;if(!d||!i||!o)return alert("تاریخ، ورود و خروج را وارد کن.");let a=i.split(":").map(Number),b=o.split(":").map(Number),h=(b[0]*60+b[1]-a[0]*60-a[1])/60;if(h<0)h+=24;rec=rec.filter(x=>x.d!==d);rec.push({d:d,i:i,o:o,h:h});localStorage.setItem("nova_work_records",JSON.stringify(rec));render()};render();setInterval(render,60000);</script></body></html>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1220">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="مدیریت شیفت، ثبت کارکرد و برآورد حقوق در Nova Companion">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Nova Work Manager</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1220;--card:#182338;--line:#2b3850;--text:#f3f5ff;--muted:#a4b0c4;--cyan:#64d6e7;--violet:#a18bff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#352a6744,transparent 40%),var(--bg);color:var(--text);font:15px/1.8 Tahoma,Arial,sans-serif}.w{max-width:1000px;margin:auto;padding:20px}.back{color:var(--cyan);text-decoration:none}.card{background:linear-gradient(145deg,#1a2942,#141e31);border:1px solid var(--line);border-radius:16px;padding:17px;margin:13px 0;box-shadow:0 12px 30px #0003}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.muted{color:var(--muted);font-size:12px}.v{font-size:24px;font-weight:bold;color:var(--violet)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}label{display:grid;gap:4px;font-size:12px;color:var(--muted)}input,button{background:#101a2b;color:var(--text);border:1px solid #35445e;border-radius:9px;padding:10px;font:inherit}button{cursor:pointer;background:linear-gradient(110deg,var(--violet),var(--cyan));color:#101522;font-weight:bold}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.day{background:#111c2e;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:55px;font-size:12px;overflow-wrap:anywhere}.day small{display:block;color:var(--cyan);font-size:10px}.day.today{outline:1px solid var(--violet);background:#a18bff16}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:9px;border-bottom:1px solid var(--line);font-size:13px}.tablewrap{overflow-x:auto}.notice{border-right:3px solid var(--cyan);padding:9px 12px;background:#64d6e710;border-radius:8px}.empty{color:var(--muted);font-size:12px;padding:12px;text-align:center}.record-delete{background:transparent;color:#ffb5c0;border:1px solid #8e5362;padding:4px 8px}@media(max-width:500px){.w{padding:12px}.day{padding:4px;font-size:10px}.card{padding:13px}.v{font-size:20px}}
+</style>
+</head>
+<body><main class="w">
+<a class="back" href="./index.html">← بازگشت به Nova</a>
+<h1>Nova Work Manager</h1>
+<p class="muted">مدیریت شیفت، شمارش روزهای باقی‌مانده، ثبت حضور و تخمین حقوق</p>
+<div class="grid">
+<div class="card">ساعات برنامه‌ریزی‌شده ماه<div class="v" id="hours">—</div></div>
+<div class="card">روزهای کاری باقی‌مانده<div class="v" id="left">—</div></div>
+<div class="card">شیفت بعدی<div class="v" id="next">—</div><div id="timer" class="muted"></div></div>
+<div class="card">حقوق تخمینی<div class="v" id="pay">—</div></div>
+</div>
+<section class="card"><h2>تقویم ماه جاری</h2><div id="month" class="muted"></div><div class="days" id="calendar" aria-label="تقویم شیفت‌ها"></div></section>
+<section class="card"><h2>الگوی شیفت هفتگی</h2><div class="tablewrap"><table><tbody id="week"></tbody></table></div></section>
+<section class="card"><h2>ثبت کارکرد</h2><div class="row">
+<label>تاریخ<input id="date" type="date" required></label><label>ورود<input id="inn" type="time" required></label><label>خروج<input id="out" type="time" required></label><button id="save" type="button">ذخیره کارکرد</button>
+</div><p class="muted">سوابق فقط روی همین مرورگر ذخیره می‌شوند؛ هنوز به حساب Nova یا نسخه Android همگام نیستند.</p><div class="tablewrap"><table><thead><tr><th>تاریخ</th><th>ورود</th><th>خروج</th><th>مدت</th><th>عملیات</th></tr></thead><tbody id="records"></tbody></table></div></section>
+<p class="notice muted">این نسخه به‌صورت محلی کار می‌کند. برای همگام‌سازی امن بین دستگاه‌ها، ورود کاربری و سرور لازم است. اعلان هنگام بسته بودن سایت نیز بدون سرویس Push سمت سرور تضمین نمی‌شود.</p>
+<p class="muted">اطلاعات این صفحه را روی دستگاه مشترک محرمانه فرض نکن؛ داده‌ها در فضای ذخیره‌سازی مرورگر قرار دارند.</p>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const fa=x=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(x);
+const names=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+const shifts={0:['12:00','16:30'],1:['10:00','22:00'],2:['10:00','15:00'],3:['16:00','22:00'],4:['12:00','16:30'],5:null,6:['10:00','22:00']};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const validTime=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+'T00:00:00'));
+const duration=s=>{if(!s)return 0;const [ah,am]=s[0].split(':').map(Number),[bh,bm]=s[1].split(':').map(Number);return (bh*60+bm-ah*60-am)/60};
+function loadRecords(){
+ try{
+  const raw=JSON.parse(localStorage.getItem('nova_work_records')||'[]');
+  if(!Array.isArray(raw))return [];
+  return raw.filter(r=>r&&validDate(r.d)&&validTime(r.i)&&validTime(r.o)&&Number.isFinite(r.h)&&r.h>=0&&r.h<=24).slice(-500);
+ }catch{return []}
+}
+let records=loadRecords();
+function cell(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);if(cls)el.className=cls;return el}
+function addRow(parent,values){const tr=document.createElement('tr');values.forEach(v=>tr.append(cell('td',v)));parent.append(tr)}
+function render(){
+ const now=new Date(),year=now.getFullYear(),month=now.getMonth(),last=new Date(year,month+1,0).getDate();
+ let monthlyHours=0,remaining=0;
+ for(let d=1;d<=last;d++){const sh=shifts[new Date(year,month,d).getDay()];monthlyHours+=duration(sh);if(d>=now.getDate()&&sh)remaining++}
+ $('hours').textContent=fa(monthlyHours)+' ساعت';
+ $('left').textContent=fa(remaining)+' روز';
+ $('pay').textContent=fa(Math.round(45000000*monthlyHours/(last*12)))+' تومان';
+ $('month').textContent=new Intl.DateTimeFormat('fa-IR',{month:'long',year:'numeric'}).format(now);
+ const week=$('week');week.replaceChildren();const header=document.createElement('tr');['روز','ساعت','مدت'].forEach(x=>header.append(cell('th',x)));week.append(header);
+ [6,0,1,2,3,4,5].forEach(i=>{const sh=shifts[i];addRow(week,[names[i],sh?sh.join(' تا '):'تعطیل',sh?fa(duration(sh))+' ساعت':'—'])});
+ const cal=$('calendar');cal.replaceChildren();const offset=new Date(year,month,1).getDay();
+ for(let i=0;i<offset;i++)cal.append(document.createElement('div'));
+ for(let d=1;d<=last;d++){
+  const date=new Date(year,month,d),sh=shifts[date.getDay()],box=cell('div',undefined,'day'+(d===now.getDate()?' today':''));
+  box.append(cell('span',fa(d)));box.append(cell('small',sh?sh.join('–'):'تعطیل'));cal.append(box);
+ }
+ let next=null;
+ for(let i=0;i<15;i++){
+  const d=new Date(year,month,now.getDate()+i),sh=shifts[d.getDay()];
+  if(!sh)continue;
+  const start=new Date(d.getFullYear(),d.getMonth(),d.getDate(),...sh[0].split(':').map(Number));
+  if(start>now){next={start,sh};break}
+ }
+ $('next').textContent=next?next.sh.join('–'):'—';
+ $('timer').textContent=next?'تا شروع: '+fa(Math.floor((next.start-now)/3600000))+' ساعت و '+fa(Math.floor((next.start-now)%3600000/60000))+' دقیقه':'شیفت آتی پیدا نشد';
+ const tbody=$('records');tbody.replaceChildren();
+ if(!records.length){const tr=document.createElement('tr'),td=cell('td','هنوز کارکردی ثبت نشده است','empty');td.colSpan=5;tr.append(td);tbody.append(tr)}
+ records.slice().sort((a,b)=>b.d.localeCompare(a.d)).forEach(r=>{
+  const tr=document.createElement('tr');
+  [r.d,r.i,r.o,fa(r.h)+' ساعت'].forEach(v=>tr.append(cell('td',v)));
+  const td=document.createElement('td'),del=cell('button','حذف','record-delete');del.type='button';del.setAttribute('aria-label','حذف رکورد '+r.d);
+  del.addEventListener('click',()=>{records=records.filter(x=>x!==r);persist();render()});td.append(del);tr.append(td);tbody.append(tr);
+ });
+}
+function persist(){try{localStorage.setItem('nova_work_records',JSON.stringify(records))}catch{$('timer').textContent='فضای ذخیره‌سازی در دسترس نیست؛ رکورد در این نشست باقی می‌ماند.'}}
+$('date').value=iso(new Date());
+$('save').addEventListener('click',()=>{
+ const d=$('date').value,i=$('inn').value,o=$('out').value;
+ if(!validDate(d)||!validTime(i)||!validTime(o)){alert('تاریخ، ساعت ورود و خروج معتبر را وارد کن.');return}
+ const [ih,im]=i.split(':').map(Number),[oh,om]=o.split(':').map(Number);
+ let hours=(oh*60+om-ih*60-im)/60;if(hours<0)hours+=24;
+ if(hours<=0||hours>24){alert('مدت کارکرد معتبر نیست.');return}
+ records=records.filter(r=>r.d!==d);records.push({d,i,o,h:Number(hours.toFixed(2))});records=records.slice(-500);persist();render();
+});
+render();setInterval(render,60000);
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+})();
+</script>
+</body></html>

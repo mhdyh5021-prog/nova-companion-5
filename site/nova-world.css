@@ -1,34 +1,179 @@
-/* NOVA spatial journey — original 3D world layer inspired by spatial storytelling. */
+/* NOVA — editorial art direction. One hero object, fewer containers, clearer hierarchy. */
+:root {
+  color-scheme: dark;
+  --bg: #08070c;
+  --panel: #100e17;
+  --panel2: #15121e;
+  --line: rgba(207, 194, 255, .13);
+  --text: #f5f2fb;
+  --muted: #9c96aa;
+  --violet: #ad91ff;
+  --cyan: #75e3ed;
+  --green: #b7ee8b;
+  --shadow: none;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: #08070c;
+  background-image:
+    radial-gradient(ellipse at 14% 20%, rgba(111, 73, 177, .13), transparent 34%),
+    radial-gradient(ellipse at 88% 55%, rgba(49, 126, 145, .055), transparent 32%);
+  color: var(--text);
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  letter-spacing: 0;
+}
+body::before { display: none; }
+body::after { display: none; }
+
+/* A compact horizontal masthead replaces the old app-dashboard sidebar. */
+.app {
+  display: block !important;
+  min-height: 100vh;
+}
+.side {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  width: 100%;
+  height: 78px;
+  padding: 0 clamp(18px, 5vw, 82px);
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  border: 0;
+  border-bottom: 1px solid rgba(207, 194, 255, .12);
+  background: rgba(8, 7, 12, .82);
+  box-shadow: none;
+  backdrop-filter: blur(24px);
+}
+.brand {
+  flex: 0 0 auto;
+  gap: 12px;
+  padding: 0;
+}
+.brand .logo {
+  width: 39px;
+  height: 39px;
+  border-radius: 12px;
+  color: #09070e;
+  font-size: 21px;
+  background: linear-gradient(140deg, #c2aaff 8%, #77e7ef 90%);
+  box-shadow: 0 0 24px rgba(173, 145, 255, .18);
+}
+.brand .logo::after { display: none; }
+.brand b { color: #f7f3ff; font-size: 14px; letter-spacing: -.3px; }
+.brand small { color: #8e879d; font-size: 9px; letter-spacing: 1.45px; }
+.nav {
+  display: flex;
+  width: auto;
+  flex: 1 1 auto;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(2px, .7vw, 12px);
+}
+.navlabel { display: none !important; }
+.nav a {
+  position: relative;
+  margin: 0;
+  padding: 9px 11px 10px;
+  border: 0 !important;
+  border-radius: 0;
+  color: #a9a2b5;
+  background: transparent !important;
+  font-size: 11px;
+  transition: color .2s ease;
+}
+.nav a::before { display: none; }
+.nav .ico { display: none; }
+.nav a .navtxt { display: inline !important; }
+.nav a:hover,
+.nav a.active { color: #fff; }
+.nav a.active::after {
+  content: "";
+  position: absolute;
+  inset-inline: 11px;
+  inset-block-end: 1px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--violet), var(--cyan));
+}
+.sidefoot { display: none; }
+.main {
+  width: 100%;
+  max-width: 1660px;
+  margin: 0 auto;
+  padding: 22px clamp(18px, 5vw, 82px) 100px;
+}
+.top {
+  min-height: 40px;
+  margin: 0 0 8px;
+  padding: 0 2px 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.crumb {
+  color: #756f81;
+  font-size: 10px;
+  letter-spacing: 1.1px;
+}
+#today { color: #d7d1e2; font-size: 12px; font-weight: 500; }
+.topright { gap: 8px; }
+.pill {
+  padding: 6px 10px;
+  border-color: rgba(207, 194, 255, .14);
+  border-radius: 999px;
+  background: rgba(255,255,255,.025);
+  color: #b2aabd;
+  font-size: 10px;
+}
+#networkStatus { color: #a5debd; }
+#clock { color: #ddd5ea; font-variant-numeric: tabular-nums; }
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-color: rgba(173, 145, 255, .22);
+  background: rgba(173, 145, 255, .08);
+  color: #d8caff;
+}
+
+/* The hero is a stage, not another rounded card. The 3D object owns the left half. */
 .nova-world-hero {
-  isolation: isolate;
-  min-height: clamp(440px, 64svh, 650px);
-  padding: clamp(66px, 7vw, 92px) clamp(22px, 4vw, 54px) clamp(58px, 6vw, 78px);
-  border-radius: 32px;
-  border-color: rgba(167, 139, 250, .4);
-  background:
-    radial-gradient(ellipse at 18% 52%, rgba(103, 232, 249, .12), transparent 34%),
-    radial-gradient(ellipse at 78% 45%, rgba(167, 139, 250, .2), transparent 42%),
-    linear-gradient(118deg, rgba(10, 9, 17, .98), rgba(17, 13, 30, .95) 52%, rgba(8, 20, 28, .96));
-  box-shadow: 0 34px 100px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255,255,255,.1);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: min(760px, calc(100svh - 126px));
+  padding: clamp(78px, 10vh, 118px) clamp(10px, 2vw, 32px) 92px;
+  margin: 0;
   overflow: hidden;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
 }
 .nova-world-hero::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -2px;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(6,6,7,.02), rgba(6,6,7,.18) 48%, rgba(6,6,7,.34));
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(8,7,12,0) 0%,
+    rgba(8,7,12,.05) 28%,
+    rgba(8,7,12,.46) 52%,
+    rgba(8,7,12,.92) 78%,
+    #08070c 100%
+  );
 }
-.nova-world-hero::after {
-  content: "";
-  position: absolute;
-  inset: 12px;
-  z-index: 2;
-  border: 1px solid rgba(202, 190, 255, .09);
-  border-radius: 24px;
-  pointer-events: none;
-}
+.nova-world-hero::after { display: none; }
 .nova-world-canvas {
   position: absolute;
   inset: 0;
@@ -36,207 +181,380 @@
   display: block;
   width: 100% !important;
   height: 100% !important;
+  opacity: .98;
   pointer-events: none;
-  opacity: .94;
-}
-.nova-world-hero .hero-copy,
-.nova-world-hero .hero-avatar {
-  position: relative;
-  z-index: 3;
 }
 .nova-world-hero .hero-copy {
-  max-width: 690px;
+  position: relative;
+  z-index: 4;
+  grid-column: 1;
+  grid-row: 1;
   align-self: center;
-  text-shadow: 0 3px 28px rgba(0,0,0,.32);
+  justify-self: stretch;
+  max-width: 690px;
+  margin-inline-start: 0;
+  text-shadow: none;
 }
 .nova-world-hero .hero-copy .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 12px;
-  border: 1px solid rgba(105, 228, 244, .23);
-  border-radius: 999px;
-  background: rgba(8, 12, 24, .55);
-  backdrop-filter: blur(14px);
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #b8a4ff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2.3px;
+  backdrop-filter: none;
+}
+.nova-world-hero .hero-copy .eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 15px rgba(117,227,237,.75);
 }
 .nova-world-hero .hero-copy h1 {
-  max-width: 660px;
-  margin-top: 18px;
-  font-size: clamp(32px, 4.5vw, 58px);
-  line-height: 1.28;
-  letter-spacing: -.9px;
+  max-width: 670px;
+  margin: 26px 0 20px;
+  color: #f6f2fd;
+  font-size: clamp(48px, 6.25vw, 88px);
+  font-weight: 700;
+  letter-spacing: -2.7px;
+  line-height: 1.19;
+  text-shadow: none;
+}
+.nova-world-hero .hero-copy h1 .grad {
+  background: linear-gradient(105deg, #c4aaff 2%, #8e9df7 52%, #75e3ed 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .nova-world-hero .hero-copy p {
-  max-width: 580px;
-  color: #c5bfd7;
-  font-size: clamp(13px, 1.2vw, 15px);
-  line-height: 2;
+  max-width: 480px;
+  margin: 0;
+  color: #aaa3b5;
+  font-size: 14px;
+  line-height: 2.15;
 }
-.nova-world-hero .hero-avatar {
-  min-height: 300px;
-  transform: translateZ(30px);
+.nova-world-hero .actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 30px;
 }
-.nova-world-hero .nova-holo {
-  width: min(100%, 290px);
-  filter: drop-shadow(0 0 26px rgba(103,232,249,.42)) drop-shadow(0 0 78px rgba(167,139,250,.27));
+.nova-world-hero .btn {
+  min-height: 44px;
+  padding: 11px 20px;
+  border: 1px solid rgba(173,145,255,.36);
+  border-radius: 999px;
+  background: linear-gradient(110deg, #b49bff, #87dfe9);
+  color: #100d18;
+  font-size: 11px;
+  box-shadow: none;
 }
+.nova-world-hero .btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(126, 105, 204, .18);
+}
+.nova-world-hero .btn.secondary {
+  min-height: 0;
+  padding: 7px 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid rgba(190,178,216,.34);
+  background: transparent;
+  color: #d0c8dc;
+  box-shadow: none;
+}
+.nova-world-hero .hero-avatar { display: none !important; }
 .nova-world-topline,
 .nova-world-hud {
   position: absolute;
-  z-index: 4;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  color: rgba(222, 220, 239, .72);
-  font: 700 9px/1.5 Inter, Tahoma, sans-serif;
+  gap: 18px;
+  direction: ltr;
+  color: #746d81;
+  font: 600 9px/1.5 "Segoe UI", Arial, sans-serif;
   letter-spacing: 1.7px;
   pointer-events: none;
 }
 .nova-world-topline {
-  top: 26px;
-  left: 36px;
-  right: 36px;
-  direction: ltr;
+  inset-block-start: 26px;
+  inset-inline: 0;
+  padding-inline: 2px;
 }
-.nova-world-topline span:last-child { color: rgba(166, 240, 124, .78); }
+.nova-world-topline span:last-child { color: #aaa0bb; }
 .nova-world-hud {
-  bottom: 25px;
-  left: 36px;
-  right: 36px;
-  direction: ltr;
+  inset-block-end: 24px;
+  inset-inline: 0;
+  padding-block-start: 15px;
+  border-top: 1px solid rgba(207,194,255,.12);
 }
-.nova-world-hud .hud-copy { display: grid; gap: 2px; }
-.nova-world-hud b { color: #d7ceff; font-size: 9px; }
-.nova-world-hud small { color: rgba(185, 184, 207, .62); font-size: 8px; letter-spacing: 1.25px; }
+.nova-world-hud .hud-copy { display: flex; align-items: center; gap: 14px; }
+.nova-world-hud b {
+  color: #c4b4eb;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+}
+.nova-world-hud small {
+  color: #716b7d;
+  font-size: 8px;
+  letter-spacing: 1.15px;
+}
 .nova-world-hud .hud-state {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: rgba(203, 242, 255, .78);
+  color: #8f899e;
   font-size: 8px;
 }
 .nova-world-hud .hud-state i {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: #a6f07c;
-  box-shadow: 0 0 14px #a6f07c;
+  background: #aee88a;
+  box-shadow: 0 0 10px rgba(174,232,138,.55);
+  animation: none;
 }
-.nova-world-hero[data-world="ready"] .nova-world-hud .hud-state i {
-  animation: novaSignal 2.2s ease-in-out infinite;
-}
-@keyframes novaSignal { 50% { opacity: .4; transform: scale(.7); } }
+.nova-world-journey { display: none !important; }
 
-.nova-world-journey {
-  display: grid;
-  grid-template-columns: minmax(190px, .7fr) minmax(0, 2fr);
-  gap: 20px;
-  align-items: center;
-  margin: 15px 0 30px;
-  padding: 16px 18px;
-  border: 1px solid rgba(167,139,250,.16);
-  border-radius: 19px;
-  background: linear-gradient(105deg, rgba(24,18,38,.78), rgba(12,18,29,.72));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 14px 36px rgba(0,0,0,.16);
+/* Editorial spacing and typography: remove the stack of identical floating cards. */
+.section { margin-top: clamp(58px, 8vw, 108px); }
+.secthead {
+  align-items: end;
+  margin-bottom: 26px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
 }
-.nova-world-journey-intro { display: grid; gap: 2px; }
-.nova-world-journey-intro span {
-  color: var(--cyan);
-  font: 700 8px/1.5 Inter, Tahoma, sans-serif;
-  letter-spacing: 1.8px;
+.secthead h2 { color: #f0ebf8; font-size: 24px; font-weight: 600; letter-spacing: -.5px; }
+.secthead p { margin-top: 4px; color: #817a8d; font-size: 11px; }
+.stats { gap: 0; }
+.stat {
+  min-height: 110px;
+  padding: 14px 22px;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none !important;
 }
-.nova-world-journey-intro b { color: #f0eaff; font-size: 13px; }
-.nova-world-journey-links {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0,1fr));
-  gap: 8px;
+.stat:first-child { border-inline-start: 0; }
+.stat::before, .stat::after { display: none !important; }
+.stat .label { color: #8f879b; font-size: 11px; }
+.stat strong {
+  margin-top: 7px;
+  color: #f2edf9;
+  background: none;
+  font-size: 31px;
+  font-weight: 600;
 }
-.nova-world-journey-links a {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 2px 8px;
-  min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid rgba(167,139,250,.12);
-  border-radius: 12px;
-  background: rgba(255,255,255,.025);
-  transition: transform .2s ease, border-color .2s ease, background .2s ease;
+.stat small { color: #7a9fa2; font-size: 10px; }
+.columns { gap: clamp(26px, 5vw, 70px); }
+.panel {
+  position: relative;
+  padding: 24px 0 28px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none !important;
 }
-.nova-world-journey-links a:hover,
-.nova-world-journey-links a:focus-visible {
-  transform: translateY(-2px);
-  border-color: rgba(105,228,244,.4);
-  background: rgba(105,228,244,.07);
-  outline: none;
+.panel::before, .panel::after { display: none !important; }
+.panel h3 { color: #f0ebf8; font-size: 19px; font-weight: 600; }
+.muted { color: #858092; }
+.field {
+  border: 1px solid rgba(207,194,255,.14);
+  border-radius: 9px;
+  background: #0e0c13;
+  color: #f4effb;
+  box-shadow: none;
 }
-.nova-world-journey-links a span {
-  grid-row: span 2;
-  color: #9c8bd5;
-  font: 700 9px/1 Inter, sans-serif;
+.field:focus { border-color: rgba(173,145,255,.55); box-shadow: 0 0 0 3px rgba(173,145,255,.08); }
+.tasklist { gap: 5px; }
+.task {
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 1px solid rgba(207,194,255,.09);
+  border-radius: 0;
+  background: transparent;
+  color: #d8d1e1;
 }
-.nova-world-journey-links a b {
-  overflow: hidden;
-  color: #e6e2f2;
+.task.done .tasktext { color: #777181; }
+.goalbar { height: 5px; background: rgba(255,255,255,.08); }
+.goalbar span { background: linear-gradient(90deg, #ae91ff, #75e3ed); }
+.timer { color: #e8e1f3; font-size: 52px; font-weight: 500; }
+.timerbuttons { gap: 10px; }
+.timerbuttons .btn,
+.gamebtn {
+  border: 1px solid rgba(207,194,255,.16);
+  border-radius: 999px;
+  background: rgba(255,255,255,.035);
+  color: #d8d0e4;
+  box-shadow: none;
+}
+.gamebtn:hover { border-color: rgba(117,227,237,.4); }
+.featuregrid { gap: 0 28px; }
+.feature,
+.game,
+.ecosystem-card {
+  position: relative;
+  min-height: 0;
+  padding: 21px 0 24px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none !important;
+  transition: border-color .2s ease;
+}
+.feature::before, .feature::after, .game::before, .game::after { display: none !important; }
+.feature:hover, .game:hover {
+  border-color: rgba(173,145,255,.42);
+  box-shadow: none;
+}
+.feature .fi { color: #b09aff; font-size: 19px; }
+.feature b, .game h3 { color: #ece6f6; font-size: 14px; font-weight: 600; }
+.feature p, .game p { color: #8f899b; line-height: 1.9; }
+.ecosystem-card .badge { margin-top: 13px; padding: 0; background: transparent; color: #a9ddc0; font-size: 9px; letter-spacing: .9px; }
+.ecosystem-card .badge.soon { color: #c2a7ed; background: transparent; }
+.ecosystem-note { color: #7d7789; font-size: 10px; }
+.games { gap: 0 28px; }
+.game { padding: 22px 0; }
+.memorygrid { max-width: 300px; }
+.ttt { margin-inline: 0; }
+.foot {
+  margin-top: 80px;
+  border-top: 1px solid var(--line);
+  color: #706a7b;
   font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.nova-world-journey-links a small {
-  overflow: hidden;
-  color: #89839e;
-  font-size: 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.toast {
+  border-color: rgba(173,145,255,.25);
+  border-radius: 12px;
+  background: #171320;
+  color: #eee8f8;
+  box-shadow: 0 16px 40px rgba(0,0,0,.4);
 }
-.light .nova-world-hero {
-  background:
-    radial-gradient(ellipse at 18% 52%, rgba(103,232,249,.14), transparent 34%),
-    radial-gradient(ellipse at 78% 45%, rgba(167,139,250,.18), transparent 42%),
-    linear-gradient(118deg, #171327, #211936 52%, #10272e);
+.mobilebar {
+  background: rgba(8,7,12,.94);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(24px);
 }
-.light .nova-world-hero .hero-copy p { color: #d8d1e8; }
-.light .nova-world-journey {
-  background: linear-gradient(105deg, rgba(31,25,48,.94), rgba(18,27,42,.92));
+.mobilebar a { color: #9e97ac; }
+.mobilebar a:focus-visible { color: #eee6ff; }
+
+/* Keep the alternate theme, but preserve the same restrained art direction. */
+.light {
+  --bg: #f3f0f8;
+  --panel: #fff;
+  --panel2: #fff;
+  --line: rgba(48,35,75,.14);
+  --text: #211a2d;
+  --muted: #736b80;
+  background: #f3f0f8;
+  color: var(--text);
 }
+.light .side { background: rgba(247,244,251,.9); border-bottom-color: var(--line); }
+.light .brand b { color: #211a2d; }
+.light .brand small, .light .crumb { color: #746b81; }
+.light .nav a { color: #756d80; }
+.light .nav a:hover, .light .nav a.active { color: #241a35; }
+.light #today, .light .stat strong, .light .secthead h2, .light .panel h3,
+.light .feature b, .light .game h3 { color: #241a35; }
+.light .nova-world-hero::before {
+  background: linear-gradient(90deg, rgba(243,240,248,.02) 0%, rgba(243,240,248,.15) 28%, rgba(243,240,248,.74) 55%, rgba(243,240,248,.96) 80%, #f3f0f8 100%);
+}
+.light .nova-world-hero .hero-copy h1 { color: #261d36; }
+.light .nova-world-hero .hero-copy p { color: #625a70; }
+.light .nova-world-topline { color: #81778d; }
+.light .nova-world-hud { border-color: var(--line); }
+.light .nova-world-hud b { color: #57447f; }
+.light .nova-world-hud small, .light .nova-world-hud .hud-state { color: #7a7187; }
+.light .stat { background: transparent; box-shadow: none; }
+.light .panel, .light .feature, .light .game { background: transparent; box-shadow: none; }
+.light .field { background: #fff; color: #211a2d; }
+.light .task { background: transparent; color: #30263f; }
+.light .btn.secondary { color: #38294f; }
+.light .timer { color: #2b2040; }
+.light .mobilebar { background: rgba(247,244,251,.95); }
+.light .mobilebar a { color: #655b75; }
+
+/* Tablet and phone art direction. */
 @media (max-width: 950px) {
-  .nova-world-hero { min-height: 470px; grid-template-columns: 1fr 190px; }
-  .nova-world-hero .hero-avatar { min-height: 240px; }
-  .nova-world-journey { grid-template-columns: 1fr; gap: 10px; }
+  .side { gap: 14px; padding-inline: 18px; }
+  .brand { padding: 0; }
+  .brand div:last-child { display: block; }
+  .nav { gap: 0; }
+  .nav a { padding-inline: 8px; }
+  .main { padding-inline: 24px; }
+  .nova-world-hero { min-height: 620px; }
+  .stats { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .ecosystem .featuregrid { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
-@media (max-width: 620px) {
+@media (max-width: 720px) {
+  .side { display: none !important; }
+  .app { display: block !important; padding-bottom: 78px; }
+  .main { padding: 14px 18px 55px; }
+  .top { align-items: flex-start; gap: 8px; }
+  .topright { justify-content: flex-end; gap: 5px; }
+  .pill { padding: 5px 8px; font-size: 9px; }
+  #language { max-width: 88px; }
   .nova-world-hero {
-    min-height: 520px;
-    grid-template-columns: 1fr 112px;
-    padding: 68px 17px 58px;
-    border-radius: 22px;
+    display: block;
+    min-height: min(790px, calc(100svh - 160px));
+    padding: 76px 0 100px;
   }
-  .nova-world-hero::after { inset: 8px; border-radius: 16px; }
-  .nova-world-hero .hero-copy h1 { font-size: clamp(25px, 7vw, 34px); }
-  .nova-world-hero .hero-copy p { font-size: 11px; line-height: 1.9; }
-  .nova-world-hero .hero-avatar { min-height: 170px; }
-  .nova-world-hero .nova-holo { width: 126px; }
-  .nova-world-topline { top: 17px; left: 20px; right: 20px; font-size: 7px; }
-  .nova-world-hud { bottom: 16px; left: 20px; right: 20px; }
-  .nova-world-hud small { font-size: 7px; }
-  .nova-world-journey { padding: 14px; }
-  .nova-world-journey-links { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .nova-world-hero::before {
+    background: linear-gradient(180deg, #08070c 0%, rgba(8,7,12,.96) 37%, rgba(8,7,12,.32) 72%, rgba(8,7,12,.12) 100%);
+  }
+  .nova-world-hero .hero-copy { max-width: 620px; }
+  .nova-world-hero .hero-copy h1 {
+    max-width: 560px;
+    margin-top: 21px;
+    font-size: clamp(43px, 10vw, 68px);
+    letter-spacing: -1.5px;
+  }
+  .nova-world-hero .hero-copy p { max-width: 470px; font-size: 12px; }
+  .nova-world-hero .actions { gap: 16px; }
+  .nova-world-topline { inset-block-start: 18px; font-size: 7px; }
+  .nova-world-hud { inset-block-end: 14px; padding-top: 10px; gap: 8px; }
+  .nova-world-hud .hud-copy { gap: 7px; }
+  .nova-world-hud b { font-size: 8px; }
+  .nova-world-hud small { display: none; }
+  .nova-world-hud .hud-state { font-size: 7px; }
+  .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .stat { min-height: 92px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .stat:nth-child(odd) { border-inline-start: 0; }
+  .stat strong { font-size: 27px; }
+  .columns { grid-template-columns: 1fr; gap: 26px; }
+  .featuregrid, .ecosystem .featuregrid, .games { grid-template-columns: 1fr 1fr; }
+  .secthead h2 { font-size: 21px; }
 }
-@media (max-width: 390px) {
-  .nova-world-hero { grid-template-columns: 1fr; }
-  .nova-world-hero .hero-avatar {
-    position: absolute;
-    left: 0;
-    bottom: 36px;
-    width: 112px;
-    min-height: 130px;
-    opacity: .88;
-  }
-  .nova-world-hero .hero-copy { max-width: 100%; }
-  .nova-world-hero .hero-copy p { max-width: 90%; }
+@media (max-width: 420px) {
+  .main { padding-inline: 14px; }
+  .nova-world-hero { min-height: 670px; }
+  .nova-world-hero .hero-copy h1 { font-size: 43px; }
+  .nova-world-hero .hero-copy p { max-width: 95%; font-size: 11px; }
+  .nova-world-hero .actions { align-items: flex-start; flex-direction: column; gap: 9px; }
+  .ecosystem .featuregrid, .featuregrid, .games { grid-template-columns: 1fr; }
+  .nova-world-topline span:last-child { display: none; }
+  .nova-world-hud .hud-state { letter-spacing: .5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nova-world-hero *, .nova-world-journey-links a { animation: none !important; transition: none !important; }
-  .nova-world-journey-links a:hover { transform: none; }
+  html { scroll-behavior: auto !important; }
+  .nova-world-hero *, .nav a, .btn, .feature, .game { animation: none !important; transition: none !important; }
+  .nova-world-hero .btn:hover, .feature:hover, .game:hover { transform: none !important; }
 }

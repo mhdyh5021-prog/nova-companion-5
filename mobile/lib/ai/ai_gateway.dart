@@ -15,9 +15,8 @@ class AiGatewayException implements Exception {
 }
 
 class AiGateway {
-  AiGateway({required SecureStore secureStore})
-      : _secureStore = secureStore,
-        _dio = Dio(BaseOptions(
+  AiGateway({required this._secureStore})
+      : _dio = Dio(BaseOptions(
           connectTimeout: const Duration(seconds: 15),
           sendTimeout: const Duration(seconds: 25),
           receiveTimeout: const Duration(seconds: 75),

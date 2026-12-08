@@ -7,7 +7,7 @@ import '../models/ai_provider.dart';
 
 class SecureStore {
   SecureStore({FlutterSecureStorage? storage})
-      : _storage = storage ?? FlutterSecureStorage(aOptions: AndroidOptions(migrateWithBackup: true));
+      : _storage = storage ?? const FlutterSecureStorage(aOptions: AndroidOptions(migrateWithBackup: true));
 
   final FlutterSecureStorage _storage;
 

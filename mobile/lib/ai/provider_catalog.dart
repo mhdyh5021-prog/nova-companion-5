@@ -4,7 +4,7 @@ const int maxModelNameChars = 200;
 const int maxApiKeyChars = 4096;
 
 bool isValidModelName(String value) {
-  return value.length >= 1 &&
+  return value.isNotEmpty &&
       value.length <= maxModelNameChars &&
       RegExp(r'^[A-Za-z0-9][A-Za-z0-9._:/+\-]*$').hasMatch(value);
 }

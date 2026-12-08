@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../ai/ai_gateway.dart';
@@ -205,7 +206,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   padding: EdgeInsets.zero,
                   children: [
                     DropdownButtonFormField<AiProvider>(
-                      value: _provider,
+                      initialValue: _provider,
                       decoration: const InputDecoration(labelText: 'سرویس هوش مصنوعی'),
                       items: AiProvider.values.map((provider) => DropdownMenuItem(value: provider, child: Text(provider.label))).toList(),
                       onChanged: _saving ? null : (value) {

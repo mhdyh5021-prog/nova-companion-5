@@ -1,4 +1,4 @@
-import 'package:cryptography_flutter/cryptography_flutter.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -12,7 +12,6 @@ import 'ui/theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  FlutterCryptography.enable();
   final secureStore = SecureStore();
   final preferencesStore = PreferencesStore();
   final controller = NovaController(
@@ -36,6 +35,7 @@ class NovaMobileApp extends StatelessWidget {
       theme: NovaTheme.dark,
       locale: const Locale('fa', 'IR'),
       supportedLocales: const [Locale('fa', 'IR'), Locale('en', 'US')],
+      // ignore: deprecated_member_use
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: HomeScreen(controller: controller),
     );

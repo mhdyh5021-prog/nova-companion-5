@@ -7,8 +7,8 @@ import '../../app/nova_controller.dart';
 import '../../models/ai_provider.dart';
 import '../theme.dart';
 import '../widgets/message_bubble.dart';
-import '../widgets/nova_orb.dart';
 import '../widgets/nova_avatar_stage.dart';
+import '../widgets/nova_orb.dart';
 import 'settings_sheet.dart';
 
 class HomeScreen extends StatefulWidget {

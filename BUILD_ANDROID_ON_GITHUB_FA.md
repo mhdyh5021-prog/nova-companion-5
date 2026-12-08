@@ -13,7 +13,7 @@
 1. همین Repository را باز کن: `https://github.com/mhdyh5021-prog/nova-companion-5`.
 2. فایل `Nova_Companion_5.0_Android_Source.zip` باید در ریشهٔ مخزن باشد؛ Workflow پروژهٔ Flutter را از داخل همین آرشیو استخراج می‌کند، بنابراین لازم نیست پوشهٔ `mobile/` در ریشهٔ مخزن وجود داشته باشد.
 3. فایل `.github/workflows/android-apk.yml` باید در شاخهٔ پیش‌فرض `main` موجود باشد.
-3. در GitHub وارد زبانهٔ **Actions** شو.
+4. در GitHub وارد زبانهٔ **Actions** شو.
 4. Workflow با نام **Nova Companion Android APK** را انتخاب کن.
 5. **Run workflow** را بزن.
 6. پس از پایان موفق Job، Artifact با نام `Nova_Companion_5.0_Android_ARM64_Debug` را از صفحهٔ اجرای Workflow دانلود کن.

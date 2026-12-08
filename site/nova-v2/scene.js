@@ -5,12 +5,12 @@ const canvas = document.getElementById('novaScene');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 if (stage && canvas) {
-  const fallback = () => {
+  const showFallback = () => {
     stage.dataset.sceneState = reducedMotion.matches ? 'reduced' : 'fallback';
     canvas.hidden = true;
   };
 
-  if (reducedMotion.matches) fallback();
+  if (reducedMotion.matches) showFallback();
   else {
     const abort = new AbortController();
     let renderer, raf = 0, observer, disposed = false, visible = true;
@@ -50,7 +50,7 @@ if (stage && canvas) {
       const glass = new THREE.MeshPhysicalMaterial({
         color: 0xb9a4ff, metalness: .12, roughness: .075, transmission: .42,
         thickness: 1.4, ior: 1.42, clearcoat: 1, clearcoatRoughness: .055,
-        iridescence: .8, iridescenceIOR: 1.3, iridescenceThicknessRange: [180, 520],
+        iridescence: 1, iridescenceIOR: 1.3, iridescenceThicknessRange: [180, 520],
         emissive: 0x29184e, emissiveIntensity: .38
       });
       const cyanGlass = new THREE.MeshPhysicalMaterial({
@@ -113,9 +113,11 @@ if (stage && canvas) {
 
       // A sequence of architectural gates gives the page a traversable 3D world, not a flat backdrop.
       const corridor = new THREE.Group(); world.add(corridor);
+      const stationNames = ['NOVA CORE', 'MEMORY FIELD', 'MODEL ROUTER', 'CREATION ENGINE', 'NEURAL ARCHITECTURE', 'MULTI-PLATFORM', 'PRIVACY SHIELD', 'SIGNAL ARRAY', 'SINGULARITY'];
       for (let i = 0; i < 19; i++) {
         const y = 8 - i * 6.4;
         const gate = new THREE.Group();
+        gate.name = stationNames[i % stationNames.length];
         gate.position.set(-2.55 + Math.sin(i * .42) * .28, y, -18 - i * .22);
         const frame = new THREE.Mesh(new THREE.TorusGeometry(7.4 - i * .08, .025, 8, 120), metal(i % 3 ? 0x30314e : 0x4c3b70, .3));
         frame.scale.set(1, 1.14, 1);
@@ -133,6 +135,14 @@ if (stage && canvas) {
         horizontal.position.set(-2.55, -48 + i * 5.8, -22); architecture.add(horizontal);
       }
       world.add(architecture);
+      const lightBeams = new THREE.Group();
+      for (let i = 0; i < 7; i++) {
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(.018, .16, 28, 10, 1, true), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x6c65d8 : 0x52d5e8, transparent: true, opacity: .035, side: THREE.DoubleSide, depthWrite: false }));
+        beam.position.set(-2.55 + (i - 3) * 1.65, -42, -18);
+        beam.rotation.z = (i - 3) * .025;
+        lightBeams.add(beam);
+      }
+      world.add(lightBeams);
 
       const moteCount = compact ? 420 : 1050;
       const positions = new Float32Array(moteCount * 3);
@@ -171,6 +181,8 @@ if (stage && canvas) {
         camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); updateScroll();
       };
       window.addEventListener('resize', resize, { passive: true, signal: abort.signal });
+      const resizeObserver = 'ResizeObserver' in window ? new ResizeObserver(resize) : null;
+      resizeObserver?.observe(document.documentElement);
       window.addEventListener('scroll', updateScroll, { passive: true, signal: abort.signal });
       if (!compact) window.addEventListener('pointermove', e => {
         aimX = (e.clientX / innerWidth - .5) * .72;
@@ -223,7 +235,7 @@ if (stage && canvas) {
       const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
       const cleanup = () => {
         if (disposed) return;
-        disposed = true; stop(); abort.abort(); observer?.disconnect();
+        disposed = true; stop(); abort.abort(); observer?.disconnect(); resizeObserver?.disconnect();
         scene.traverse(o => {
           o.geometry?.dispose?.();
           if (Array.isArray(o.material)) o.material.forEach(m => m.dispose?.());
@@ -237,7 +249,7 @@ if (stage && canvas) {
       }, { threshold: 0 });
       observer.observe(stage);
       document.addEventListener('visibilitychange', () => document.hidden ? stop() : start(), { signal: abort.signal });
-      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); fallback(); }, { signal: abort.signal });
+      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); showFallback(); }, { signal: abort.signal });
       window.addEventListener('pagehide', e => e.persisted ? stop() : cleanup(), { signal: abort.signal });
       window.addEventListener('pageshow', () => { if (!disposed) { resize(); start(); } }, { signal: abort.signal });
 
@@ -246,7 +258,7 @@ if (stage && canvas) {
       resize(); start();
     } catch (error) {
       if (raf) cancelAnimationFrame(raf);
-      fallback();
+      showFallback();
       console.warn('NOVA 3D environment fallback:', error);
     }
   }

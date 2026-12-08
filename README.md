@@ -49,6 +49,7 @@ Workflow این مراحل را اجرا می‌کند:
 - [گزارش بررسی سورس](AUDIT_REPORT_FA.md)
 - [مشخصات چت، جست‌وجو و تحلیل عمیق](CHAT_SEARCH_DEEP_MODES_SPEC_FA.md)
 - [گزارش پیاده‌سازی تجربه فضایی سه‌بعدی](NOVA_SPATIAL_IMPLEMENTATION_FA.md)
+- [افزودن Nemotron Embedding و آماده‌سازی RAG](NEMOTRON_EMBEDDING_RAG_FA.md)
 
 ## امنیت و انتشار
 

@@ -85,3 +85,23 @@ class HybridRouterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_cloud_url_rejects_query_strings(self):
+        from desktop.nova_ai_router import _is_cloud_url
+        self.assertFalse(_is_cloud_url("https://nova.example/v1/chat?token=leak"))
+
+    def test_cloud_url_rejects_invalid_port(self):
+        from desktop.nova_ai_router import _is_cloud_url
+        self.assertFalse(_is_cloud_url("https://nova.example:99999/v1/chat"))
+
+    @patch("desktop.nova_ai_router._cloud_chat")
+    def test_cloud_token_rejects_whitespace(self, cloud):
+        with self.assertRaises(NovaAIError):
+            chat(
+                MESSAGES,
+                mode="cloud_only",
+                cloud_endpoint="https://nova.example/v1/chat",
+                cloud_token="x" * 30 + " " + "x" * 10,
+            )
+        cloud.assert_not_called()

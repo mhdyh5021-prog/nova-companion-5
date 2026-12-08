@@ -79,7 +79,6 @@ class _SpatialAvatarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final c = Offset(w / 2, h * .48);
     final scale = math.min(w, h) / 112;
     canvas.save();
     canvas.translate((w - 112 * scale) / 2, (h - 112 * scale) / 2);

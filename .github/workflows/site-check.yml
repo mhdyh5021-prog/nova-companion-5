@@ -1,0 +1,26 @@
+name: Nova Site Checks
+
+on:
+  push:
+    branches: [main, maintenance/full-project-hardening-2026-12]
+    paths:
+      - "site/**"
+      - ".github/workflows/site-check.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - ".github/workflows/site-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  site-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate site assets and scripts
+        run: node site/tests/check-site.mjs

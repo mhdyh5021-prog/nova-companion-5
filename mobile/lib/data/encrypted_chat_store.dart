@@ -10,7 +10,9 @@ import '../models/chat_message.dart';
 import '../services/secure_store.dart';
 
 class EncryptedChatStore {
-  EncryptedChatStore({required this._secureStore});
+  factory EncryptedChatStore({required SecureStore secureStore}) => EncryptedChatStore._(secureStore);
+
+  EncryptedChatStore._(this._secureStore);
 
   final SecureStore _secureStore;
   final _uuid = const Uuid();

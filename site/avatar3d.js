@@ -4,17 +4,14 @@
  */
 (function(){
   'use strict';
-  const CDN='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+  const THREE_MODULE='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function loadThree(){
+    // Three.js r160 still ships the classic UMD build. Use its ES module entry
+    // explicitly so this remains compatible with r161+, where three.min.js
+    // was removed. Dynamic import keeps this file usable as a classic script.
     if(window.THREE)return Promise.resolve(window.THREE);
-    return new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
-      script.src=CDN;script.async=true;
-      script.onload=()=>window.THREE?resolve(window.THREE):reject(new Error('Three.js unavailable'));
-      script.onerror=()=>reject(new Error('Three.js could not be loaded'));
-      document.head.appendChild(script);
-    });
+    return import(THREE_MODULE).then(module=>module);
   }
   function init(THREE){
     const root=document.getElementById('novaHologram');

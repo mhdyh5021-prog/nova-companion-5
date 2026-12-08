@@ -7,70 +7,125 @@ on:
       - 'Nova_Companion_5.0_Android_Source.zip'
       - '.github/workflows/android-apk.yml'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
-      - name: Checkout Code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract ZIP and Setup Root
+      - name: Extract and locate Flutter project
         shell: pwsh
         run: |
-          Write-Host "Searching for ZIP file..."
-          $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter "Nova_Companion_5.0_Android_Source.zip" | Select-Object -First 1
-          if (-not $zip) { throw "ZIP file not found!" }
+          $ErrorActionPreference = 'Stop'
+          $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter 'Nova_Companion_5.0_Android_Source.zip' | Select-Object -First 1
+          if (-not $zip) { throw 'Nova_Companion_5.0_Android_Source.zip was not found.' }
+          $extract = Join-Path $env:RUNNER_TEMP 'nova-source'
+          New-Item -ItemType Directory -Force -Path $extract | Out-Null
+          Expand-Archive -Path $zip.FullName -DestinationPath $extract -Force
+          $pubspec = Get-ChildItem -Path $extract -Recurse -Filter 'pubspec.yaml' | Where-Object { $_.Directory.Name -eq 'mobile' } | Select-Object -First 1
+          if (-not $pubspec) { throw 'Flutter mobile/pubspec.yaml was not found in the source archive.' }
+          $mobile = $pubspec.Directory.FullName
+          "NOVA_MOBILE_DIR=$mobile" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Flutter project located at: $mobile"
 
-          Write-Host "Extracting..."
-          $tempExtract = Join-Path $env:GITHUB_WORKSPACE "_temp_extract"
-          Expand-Archive -Path $zip.FullName -DestinationPath $tempExtract -Force
-
-          # Find the root folder containing START_HERE_FA.txt
-          $startFile = Get-ChildItem -Path $tempExtract -Recurse -Filter "START_HERE_FA.txt" | Select-Object -First 1
-          if (-not $startFile) { throw "START_HERE_FA.txt not found inside ZIP!" }
-
-          $sourceRoot = $startFile.Directory.FullName
-          Write-Host "Project root found at: $sourceRoot"
-
-          # Copy everything to the workspace root
-          Copy-Item -Path (Join-Path $sourceRoot "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
-          Write-Host "Files successfully moved to GitHub root."
-
-      - name: Setup Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
+          distribution: zulu
           java-version: '17'
 
-      - name: Setup Flutter
+      - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.1'
           channel: stable
           cache: true
 
-      - name: Build APK
+      - name: Accept Android SDK licenses
         shell: pwsh
-        env:
-          # Work around Kotlin incremental-cache close failures seen on the Windows runner.
-          GRADLE_OPTS: "-Dorg.gradle.project.kotlin.incremental=false -Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process -Dorg.gradle.parallel=false"
         run: |
-          Write-Host "Navigating to mobile folder..."
-          cd mobile
+          flutter doctor --version
+          flutter doctor --android-licenses
 
-          if (Test-Path "tools/build_android.ps1") {
-              Write-Host "Running official project build script..."
-              .\tools\build_android.ps1
+      - name: Resolve Flutter dependencies
+        shell: pwsh
+        working-directory: ${{ env.NOVA_MOBILE_DIR }}
+        run: flutter pub get
+
+      - name: Run Dart static analysis
+        shell: pwsh
+        working-directory: ${{ env.NOVA_MOBILE_DIR }}
+        run: flutter analyze --fatal-infos
+
+      - name: Run Flutter tests
+        shell: pwsh
+        working-directory: ${{ env.NOVA_MOBILE_DIR }}
+        run: flutter test --reporter expanded
+
+      - name: Build ARM64 Debug APK
+        shell: pwsh
+        working-directory: ${{ env.NOVA_MOBILE_DIR }}
+        env:
+          GRADLE_OPTS: '-Dorg.gradle.project.kotlin.incremental=false -Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process -Dorg.gradle.parallel=false'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path 'tools/build_android.ps1') {
+            .\tools\build_android.ps1
           } else {
-              Write-Host "Official script not found. Running manual Flutter build..."
-              flutter pub get
-              flutter build apk --debug --target-platform android-arm64
+            flutter build apk --debug --target-platform android-arm64
           }
+          $output = Join-Path $env:GITHUB_WORKSPACE 'NOVA_ANDROID_OUTPUT'
+          New-Item -ItemType Directory -Force -Path $output | Out-Null
+          $apkDirs = @((Join-Path $env:NOVA_MOBILE_DIR 'build/app/outputs/flutter-apk'), $output)
+          $apk = Get-ChildItem -Path $apkDirs -Recurse -Filter '*.apk' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $apk) { throw 'Build finished without producing an APK.' }
+          $canonical = Join-Path $output 'Nova_Companion_5.0_Android_arm64_Debug.apk'
+          if ($apk.FullName -ne $canonical) { Copy-Item $apk.FullName $canonical -Force }
+          $hash = (Get-FileHash $canonical -Algorithm SHA256).Hash.ToLower()
+          "$hash  $([IO.Path]::GetFileName($canonical))" | Out-File -FilePath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
 
-      - name: Upload APK Artifact
+      - name: Write build report
+        if: always()
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'NOVA_ANDROID_OUTPUT'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $apk = Join-Path $out 'Nova_Companion_5.0_Android_arm64_Debug.apk'
+          @(
+            '# Nova Companion 5.0 Android Build Report',
+            "Workflow run: $env:GITHUB_RUN_ID",
+            "Commit: $env:GITHUB_SHA",
+            "Job status at report time: ${{ job.status }}",
+            'Target: Android ARM64 Debug APK',
+            'Minimum Android API: 24',
+            "APK present: $(Test-Path $apk)",
+            "Build timestamp (UTC): $([DateTime]::UtcNow.ToString('o'))"
+          ) | Out-File -FilePath (Join-Path $out 'BUILD_ANDROID_REPORT.txt') -Encoding utf8
+
+      - name: Upload APK artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Nova_Companion_5.0_Android_ARM64_Debug
           path: |
-            NOVA_ANDROID_OUTPUT/*.apk
-            mobile/build/app/outputs/flutter-apk/*.apk
+            NOVA_ANDROID_OUTPUT/Nova_Companion_5.0_Android_arm64_Debug.apk
+            NOVA_ANDROID_OUTPUT/SHA256SUMS.txt
+            NOVA_ANDROID_OUTPUT/BUILD_ANDROID_REPORT.txt
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload diagnostics artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nova_Companion_5.0_Android_Build_Diagnostics
+          path: |
+            NOVA_ANDROID_OUTPUT/BUILD_ANDROID_REPORT.txt
+            mobile/build/reports/**
+          if-no-files-found: warn
+          retention-days: 14

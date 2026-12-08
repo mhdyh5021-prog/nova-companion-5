@@ -48,6 +48,7 @@ Workflow این مراحل را اجرا می‌کند:
 - [گزارش آزمون و محدودیت‌ها](MOBILE_TEST_REPORT_FA.md)
 - [گزارش بررسی سورس](AUDIT_REPORT_FA.md)
 - [مشخصات چت، جست‌وجو و تحلیل عمیق](CHAT_SEARCH_DEEP_MODES_SPEC_FA.md)
+- [گزارش پیاده‌سازی تجربه فضایی سه‌بعدی](NOVA_SPATIAL_IMPLEMENTATION_FA.md)
 
 ## امنیت و انتشار
 

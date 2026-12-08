@@ -4,9 +4,10 @@
 
 سیستم هدف Windows 10 Pro build 19045 و NVIDIA RTX 3060 Ti با 8GB VRAM و درایور 617.42 است.
 
-- برای این سیستم، راهکار پیشنهادی Ollama بومی ویندوز + BGE-M3 است؛ نیازی به WSL2 یا Docker نیست.
-- مستندات رسمی Ollama از Windows 10 22H2 یا جدیدتر و کارت NVIDIA با درایور سازگار پشتیبانی می‌کند.
-- مدل bge-m3 در کتابخانهٔ Ollama حدود 1.2 GB است، بیش از 100 زبان را پشتیبانی می‌کند و context window آن 8192 توکن است.
+- برای این سیستم، مسیر پیشنهادی Ollama بومی ویندوز است؛ نیازی به WSL2 یا Docker نیست.
+- برای رعایت سقف دانلود 3GB، مدل کوچک‌تر Google DeepMind یعنی EmbeddingGemma 2 نسخهٔ متنی 270M با تگ Ollama برابر `embeddinggemma-2:270m` انتخاب شده است. اندازهٔ این تگ حدود 304 تا 378 مگابایت است.
+- مدل اصلی EmbeddingGemma 2 بیش از 100 زبان را پوشش می‌دهد، خروجی 768 بُعدی دارد و پنجرهٔ متنی آن 8192 توکن است. این ادعا تضمین کیفیت برابر برای همه زبان‌ها نیست؛ جست‌وجوی فارسی باید با نمونه‌های واقعی آزموده شود.
+- برای کیفیت بازیابی، ورودی query با پیشوند `task: question answering | query:` و متن سند با `title: none | text:` ارسال می‌شود.
 - NVIDIA NIM روی WSL2 را برای این سیستم نصب نمی‌کنیم: پیش‌نیازهای رسمی آن Windows 11 23H2+ و GeForce RTX 40/50 را ذکر می‌کنند. سازگاری Compute Capability به‌تنهایی مجوز پشتیبانی رسمی NIM نیست.
 
 ## معماری این شاخه
@@ -23,11 +24,11 @@ FastAPI embedding adapter
 Ollama: http://127.0.0.1:11434/api/embed
        |
        v
-BGE-M3 multilingual dense vectors
+EmbeddingGemma 2 270M multilingual dense vectors
 ~~~
 
 ماژول backend/app/embeddings.py دو provider دارد:
-- ollama: مسیر بومی ویندوز، POST /api/embed، مدل پیش‌فرض bge-m3.
+- ollama: مسیر بومی ویندوز، POST /api/embed، مدل پیش‌فرض embeddinggemma-2:270m.
 - nim: مسیر NVIDIA NIM با قرارداد OpenAI-compatible، فقط برای میزبان پشتیبانی‌شده.
 
 انتخاب provider، URL و نام مدل فقط از متغیرهای محیطی بک‌اند خوانده می‌شود. کاربر نمی‌تواند مقصد شبکه یا مدل را در بدنهٔ درخواست تغییر دهد. Ollama با HTTP فقط روی loopback پذیرفته می‌شود. redirect HTTP دنبال نمی‌شود.
@@ -47,14 +48,14 @@ SHA-256: fa72024c5efea1161a595d09838e045f2a100feb8ab0c01f4d5b3c9d92c64130
 مدل را دریافت کنید:
 
 ~~~powershell
-ollama pull bge-m3
+ollama pull embeddinggemma-2:270m
 ~~~
 
 تست مستقیم:
 
 ~~~powershell
 $body = @{
-  model = "bge-m3"
+  model = "embeddinggemma-2:270m"
   input = @("این یک آزمون بازیابی معنایی فارسی برای نوا است.")
 } | ConvertTo-Json -Depth 4
 
@@ -71,7 +72,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/embed" -Method Post -ContentT
 NOVA_EMBEDDING_ENABLED=true
 NOVA_EMBEDDING_PROVIDER=ollama
 NOVA_EMBEDDING_BASE_URL=http://127.0.0.1:11434
-NOVA_EMBEDDING_MODEL=bge-m3
+NOVA_EMBEDDING_MODEL=embeddinggemma-2:270m
 NOVA_EMBEDDING_TIMEOUT_SECONDS=60
 NOVA_EMBEDDING_MAX_BATCH=4
 ~~~
@@ -93,6 +94,6 @@ CI با HTTP mock اجرا می‌شود و به نصب Ollama یا NIM واقع
 
 - https://github.com/ollama/ollama/blob/main/docs/windows.mdx
 - https://docs.ollama.com/api/embed
-- https://ollama.com/library/bge-m3
+- https://ollama.com/library/embeddinggemma-2:270m
 - https://github.com/ollama/ollama/releases/expanded_assets/v0.40.21
 - https://docs.nvidia.com/nim/nemo-retriever/embedding/latest/support-matrix.html

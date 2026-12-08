@@ -23,20 +23,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract and locate Flutter project
+      - name: Locate canonical Flutter project
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter 'Nova_Companion_5.0_Android_Source.zip' | Select-Object -First 1
-          if (-not $zip) { throw 'Nova_Companion_5.0_Android_Source.zip was not found.' }
-          $extract = Join-Path $env:RUNNER_TEMP 'nova-source'
-          New-Item -ItemType Directory -Force -Path $extract | Out-Null
-          Expand-Archive -Path $zip.FullName -DestinationPath $extract -Force
-          $pubspec = Get-ChildItem -Path $extract -Recurse -Filter 'pubspec.yaml' | Where-Object { $_.Directory.Name -eq 'mobile' } | Select-Object -First 1
-          if (-not $pubspec) { throw 'Flutter mobile/pubspec.yaml was not found in the source archive.' }
-          $mobile = $pubspec.Directory.FullName
+          # The reviewed, version-controlled mobile/ directory is the source of truth.
+          # Fall back to the original archive only for legacy repository layouts.
+          $mobile = Join-Path $env:GITHUB_WORKSPACE 'mobile'
+          if (-not (Test-Path (Join-Path $mobile 'pubspec.yaml'))) {
+            $zip = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Recurse -Filter 'Nova_Companion_5.0_Android_Source.zip' | Select-Object -First 1
+            if (-not $zip) { throw 'Neither mobile/pubspec.yaml nor the original source archive was found.' }
+            $extract = Join-Path $env:RUNNER_TEMP 'nova-source'
+            New-Item -ItemType Directory -Force -Path $extract | Out-Null
+            Expand-Archive -Path $zip.FullName -DestinationPath $extract -Force
+            $pubspec = Get-ChildItem -Path $extract -Recurse -Filter 'pubspec.yaml' | Where-Object { $_.Directory.Name -eq 'mobile' } | Select-Object -First 1
+            if (-not $pubspec) { throw 'Flutter mobile/pubspec.yaml was not found in the source archive.' }
+            $mobile = $pubspec.Directory.FullName
+          }
           "NOVA_MOBILE_DIR=$mobile" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Host "Flutter project located at: $mobile"
+          Write-Host "Canonical Flutter project located at: $mobile"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4

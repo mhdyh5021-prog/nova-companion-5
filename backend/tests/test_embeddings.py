@@ -76,12 +76,12 @@ async def test_sends_optional_nim_bearer_token(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_ollama_bge_m3_request_and_vectors(monkeypatch):
+async def test_ollama_embeddinggemma2_request_and_vectors(monkeypatch):
     configure_embedding(
         monkeypatch,
         NOVA_EMBEDDING_PROVIDER="ollama",
         NOVA_EMBEDDING_BASE_URL="http://127.0.0.1:11434",
-        NOVA_EMBEDDING_MODEL="bge-m3",
+        NOVA_EMBEDDING_MODEL="embeddinggemma-2:270m",
     )
     seen = {}
 
@@ -89,7 +89,7 @@ async def test_ollama_bge_m3_request_and_vectors(monkeypatch):
         seen["url"] = str(request.url)
         seen["body"] = json.loads(request.content)
         return httpx.Response(200, json={
-            "model": "bge-m3",
+            "model": "embeddinggemma-2:270m",
             "embeddings": [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]],
         })
 
@@ -97,10 +97,13 @@ async def test_ollama_bge_m3_request_and_vectors(monkeypatch):
         ["سؤال فارسی", "متن سند"], "query", transport=httpx.MockTransport(handler)
     )
     assert seen["url"] == "http://127.0.0.1:11434/api/embed"
-    assert seen["body"]["model"] == "bge-m3"
-    assert seen["body"]["input"] == ["سؤال فارسی", "متن سند"]
+    assert seen["body"]["model"] == "embeddinggemma-2:270m"
+    assert seen["body"]["input"] == [
+        "task: question answering | query: سؤال فارسی",
+        "task: question answering | query: متن سند",
+    ]
     assert seen["body"]["truncate"] is True
-    assert model == "bge-m3"
+    assert model == "embeddinggemma-2:270m"
     assert vectors == [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]]
 
 
@@ -110,7 +113,7 @@ async def test_ollama_rejects_non_loopback_endpoint(monkeypatch):
         monkeypatch,
         NOVA_EMBEDDING_PROVIDER="ollama",
         NOVA_EMBEDDING_BASE_URL="http://192.168.1.10:11434",
-        NOVA_EMBEDDING_MODEL="bge-m3",
+        NOVA_EMBEDDING_MODEL="embeddinggemma-2:270m",
     )
     with pytest.raises(EmbeddingConfigurationError):
         await create_embeddings(["query"], "query")
@@ -150,7 +153,7 @@ async def test_rejects_malformed_ollama_vectors(monkeypatch):
 
     async def handler(request):
         return httpx.Response(200, json={
-            "model": "bge-m3",
+            "model": "embeddinggemma-2:270m",
             "embeddings": [[1.0, float("inf")]],
         })
 

@@ -55,7 +55,14 @@ jobs:
         shell: bash
         run: |
           flutter doctor --version
+          # `yes` may receive SIGPIPE after Flutter accepts all licenses.
+          # Ignore only the producer's SIGPIPE; preserve Flutter's exit status.
+          set +o pipefail
           yes | flutter doctor --android-licenses
+          flutter_status=${PIPESTATUS[1]}
+          if [ "$flutter_status" -ne 0 ]; then
+            exit "$flutter_status"
+          fi
 
       - name: Resolve Flutter dependencies
         shell: pwsh

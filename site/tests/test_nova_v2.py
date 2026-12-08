@@ -74,6 +74,33 @@ class NovaExperienceTests(unittest.TestCase):
                       "clock.getDelta()", "webglcontextlost", "AbortController", "event.persisted", "canvas.hidden = true"):
             self.assertIn(token, scene)
 
+
+    def test_full_page_3d_world_is_global_and_sections_are_anchored(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        scene = (ROOT / "scene.js").read_text(encoding="utf-8")
+        for token in ('id="worldStage"', 'id="novaScene"', 'data-world-stop="home"',
+                      'data-world-stop="vision"', 'data-world-stop="systems"',
+                      'data-world-stop="factory"', 'data-world-stop="architecture"',
+                      'data-world-stop="platforms"', 'data-world-stop="privacy"',
+                      'data-world-stop="status"', 'data-world-stop="closing"'):
+            self.assertIn(token, html)
+        self.assertIn("WORLD_LENGTH = 58", scene)
+        self.assertIn("camera.lookAt", scene)
+        self.assertIn("updateScrollTarget", scene)
+        self.assertIn("currentX += (targetX - currentX)", scene)
+        self.assertIn("new THREE.TorusKnotGeometry", scene)
+        self.assertIn("new THREE.IcosahedronGeometry", scene)
+
+    def test_immersive_world_has_fallback_and_adaptive_rendering(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        css = (ROOT / "styles.css").read_text(encoding="utf-8")
+        scene = (ROOT / "scene.js").read_text(encoding="utf-8")
+        self.assertIn('class="world-fallback"', html)
+        self.assertIn('.world-stage[data-scene-state="ready"] canvas', css)
+        self.assertIn("particleCount = compact ? 360 : 1050", scene)
+        self.assertIn("pixelRatioCap = compact ? 1.15 : 1.5", scene)
+        self.assertIn("powerPreference: 'low-power'", scene)
+
     def test_css_delimiters(self):
         css = (ROOT / "styles.css").read_text(encoding="utf-8")
         self.assertEqual(css.count("{"), css.count("}"))

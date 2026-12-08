@@ -12,17 +12,20 @@ import '../services/preferences_store.dart';
 import '../services/secure_store.dart';
 
 class NovaController extends ChangeNotifier {
-  // Public named parameters intentionally keep their existing API names.
-  // ignore: prefer_initializing_formals
-  NovaController({
+  factory NovaController({
     required SecureStore secureStore,
     required PreferencesStore preferencesStore,
     required EncryptedChatStore chatStore,
     required AiGateway gateway,
-  })  : _secureStore = secureStore,
-        _preferencesStore = preferencesStore,
-        _chatStore = chatStore,
-        _gateway = gateway;
+  }) =>
+      NovaController._(secureStore, preferencesStore, chatStore, gateway);
+
+  NovaController._(
+    this._secureStore,
+    this._preferencesStore,
+    this._chatStore,
+    this._gateway,
+  );
 
   final SecureStore _secureStore;
   final PreferencesStore _preferencesStore;

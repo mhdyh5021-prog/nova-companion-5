@@ -39,6 +39,12 @@ class NovaController extends ChangeNotifier {
   bool currentProviderConfigured = false;
   bool usingLocalFallback = false;
   CancelToken? _activeRequest;
+  bool _disposed = false;
+  Completer<void>? _sendCompletion;
+
+  void _notifySafely() {
+    if (!_disposed) notifyListeners();
+  }
 
   Future<void> initialize() async {
     try {
@@ -59,7 +65,7 @@ class NovaController extends ChangeNotifier {
       errorMessage = error.toString();
       initialized = false;
     }
-    notifyListeners();
+    _notifySafely();
   }
 
   Future<void> _loadCurrentMessages() async {
@@ -168,7 +174,7 @@ class NovaController extends ChangeNotifier {
     await _preferencesStore.save(preferences);
     await _refreshConnectionState();
     errorMessage = null;
-    notifyListeners();
+    _notifySafely();
   }
 
   Future<void> saveMemory(String value) async {
@@ -176,7 +182,7 @@ class NovaController extends ChangeNotifier {
     if (clean.length > 12000) throw const AiGatewayException('حافظه حداکثر می‌تواند ۱۲٬۰۰۰ نویسه باشد.');
     await _secureStore.writeMemory(clean);
     memory = clean;
-    notifyListeners();
+    _notifySafely();
   }
 
   Future<void> newConversation() async {
@@ -185,7 +191,7 @@ class NovaController extends ChangeNotifier {
     messages = [];
     conversations = await _chatStore.listConversations();
     errorMessage = null;
-    notifyListeners();
+    _notifySafely();
   }
 
   Future<void> selectConversation(String id) async {
@@ -193,7 +199,7 @@ class NovaController extends ChangeNotifier {
     currentConversationId = id;
     await _loadCurrentMessages();
     errorMessage = null;
-    notifyListeners();
+    _notifySafely();
   }
 
   Future<void> deleteConversation(String id) async {
@@ -207,7 +213,7 @@ class NovaController extends ChangeNotifier {
       currentConversationId = conversations.first.id;
       await _loadCurrentMessages();
     }
-    notifyListeners();
+    _notifySafely();
   }
 
   Future<void> sendMessage(String rawText) async {
@@ -215,14 +221,14 @@ class NovaController extends ChangeNotifier {
     if (text.isEmpty || busy) return;
     if (text.length > 12000) {
       errorMessage = 'پیام بیش از ۱۲٬۰۰۰ نویسه است.';
-      notifyListeners();
+      _notifySafely();
       return;
     }
     if (!currentProviderConfigured) {
       errorMessage = preferences.provider.needsApiKey
           ? 'ابتدا کلید API سرویس را در تنظیمات ثبت کن.'
           : 'ابتدا نشانی HTTPS امن و مدل Ollama را تنظیم کن.';
-      notifyListeners();
+      _notifySafely();
       return;
     }
 
@@ -239,8 +245,10 @@ class NovaController extends ChangeNotifier {
     errorMessage = null;
     connectionLabel = 'در حال دریافت پاسخ…';
     final token = CancelToken();
+    final sendCompletion = Completer<void>();
+    _sendCompletion = sendCompletion;
     _activeRequest = token;
-    notifyListeners();
+    _notifySafely();
 
     final requestMemory = shouldIncludeMemoryInRequest(
       preferences.provider,
@@ -296,9 +304,15 @@ class NovaController extends ChangeNotifier {
     } finally {
       _activeRequest = null;
       busy = false;
-      await _loadCurrentMessages();
-      conversations = await _chatStore.listConversations();
-      notifyListeners();
+      try {
+        await _loadCurrentMessages();
+        conversations = await _chatStore.listConversations();
+      } catch (error) {
+        errorMessage ??= 'بازیابی وضعیت گفت‌وگو پس از درخواست ناموفق بود: ${error.runtimeType}';
+      }
+      _notifySafely();
+      if (!sendCompletion.isCompleted) sendCompletion.complete();
+      if (identical(_sendCompletion, sendCompletion)) _sendCompletion = null;
     }
   }
 
@@ -308,8 +322,18 @@ class NovaController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     _activeRequest?.cancel('controller_disposed');
-    unawaited(_chatStore.close());
+    final pendingSend = _sendCompletion?.future;
+    if (pendingSend == null) {
+      unawaited(_chatStore.close());
+    } else {
+      unawaited(() async {
+        await pendingSend;
+        await _chatStore.close();
+      }());
+    }
     super.dispose();
   }
 }

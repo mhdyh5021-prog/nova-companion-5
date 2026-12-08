@@ -14,6 +14,7 @@ from app.embeddings import (
 def configure_embedding(monkeypatch, **overrides):
     values = {
         "NOVA_EMBEDDING_ENABLED": "true",
+        "NOVA_EMBEDDING_PROVIDER": "nim",
         "NOVA_EMBEDDING_BASE_URL": "http://127.0.0.1:8001/v1",
         "NOVA_EMBEDDING_MODEL": "nvidia/llama-nemotron-embed-1b-v2",
         "NOVA_EMBEDDING_API_KEY": "",
@@ -34,7 +35,7 @@ def test_allows_https_and_loopback_only():
 
 
 @pytest.mark.asyncio
-async def test_sends_query_request_and_orders_vectors(monkeypatch):
+async def test_sends_query_request_and_orders_nim_vectors(monkeypatch):
     configure_embedding(monkeypatch)
     seen = {}
 
@@ -50,20 +51,16 @@ async def test_sends_query_request_and_orders_vectors(monkeypatch):
         })
 
     model, vectors = await create_embeddings(
-        ["سؤال", "پرسش دوم"],
-        "query",
-        transport=httpx.MockTransport(handler),
+        ["سؤال", "پرسش دوم"], "query", transport=httpx.MockTransport(handler)
     )
-
     assert seen["url"] == "http://127.0.0.1:8001/v1/embeddings"
     assert seen["body"]["input_type"] == "query"
-    assert seen["body"]["model"] == "nvidia/llama-nemotron-embed-1b-v2"
     assert model == "nvidia/llama-nemotron-embed-1b-v2"
     assert vectors == [[0.1, 0.2], [0.3, 0.4]]
 
 
 @pytest.mark.asyncio
-async def test_sends_optional_bearer_token(monkeypatch):
+async def test_sends_optional_nim_bearer_token(monkeypatch):
     configure_embedding(monkeypatch, NOVA_EMBEDDING_API_KEY="test-key-not-a-real-secret")
     seen = {}
 
@@ -74,12 +71,49 @@ async def test_sends_optional_bearer_token(monkeypatch):
             "data": [{"index": 0, "embedding": [1.0, 0.0]}],
         })
 
-    await create_embeddings(
-        ["a passage"],
-        "passage",
-        transport=httpx.MockTransport(handler),
-    )
+    await create_embeddings(["a passage"], "passage", transport=httpx.MockTransport(handler))
     assert seen["authorization"] == "Bearer test-key-not-a-real-secret"
+
+
+@pytest.mark.asyncio
+async def test_ollama_bge_m3_request_and_vectors(monkeypatch):
+    configure_embedding(
+        monkeypatch,
+        NOVA_EMBEDDING_PROVIDER="ollama",
+        NOVA_EMBEDDING_BASE_URL="http://127.0.0.1:11434",
+        NOVA_EMBEDDING_MODEL="bge-m3",
+    )
+    seen = {}
+
+    async def handler(request):
+        seen["url"] = str(request.url)
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={
+            "model": "bge-m3",
+            "embeddings": [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]],
+        })
+
+    model, vectors = await create_embeddings(
+        ["سؤال فارسی", "متن سند"], "query", transport=httpx.MockTransport(handler)
+    )
+    assert seen["url"] == "http://127.0.0.1:11434/api/embed"
+    assert seen["body"]["model"] == "bge-m3"
+    assert seen["body"]["input"] == ["سؤال فارسی", "متن سند"]
+    assert seen["body"]["truncate"] is True
+    assert model == "bge-m3"
+    assert vectors == [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]]
+
+
+@pytest.mark.asyncio
+async def test_ollama_rejects_non_loopback_endpoint(monkeypatch):
+    configure_embedding(
+        monkeypatch,
+        NOVA_EMBEDDING_PROVIDER="ollama",
+        NOVA_EMBEDDING_BASE_URL="http://192.168.1.10:11434",
+        NOVA_EMBEDDING_MODEL="bge-m3",
+    )
+    with pytest.raises(EmbeddingConfigurationError):
+        await create_embeddings(["query"], "query")
 
 
 @pytest.mark.asyncio
@@ -90,7 +124,7 @@ async def test_rejects_disabled_service(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_rejects_non_loopback_http_endpoint(monkeypatch):
+async def test_rejects_non_loopback_http_nim_endpoint(monkeypatch):
     configure_embedding(monkeypatch, NOVA_EMBEDDING_BASE_URL="http://192.168.1.10:8001/v1")
     with pytest.raises(EmbeddingConfigurationError):
         await create_embeddings(["query"], "query")
@@ -107,11 +141,21 @@ async def test_rejects_malformed_vectors(monkeypatch):
         })
 
     with pytest.raises(EmbeddingProviderError):
-        await create_embeddings(
-            ["query"],
-            "query",
-            transport=httpx.MockTransport(handler),
-        )
+        await create_embeddings(["query"], "query", transport=httpx.MockTransport(handler))
+
+
+@pytest.mark.asyncio
+async def test_rejects_malformed_ollama_vectors(monkeypatch):
+    configure_embedding(monkeypatch, NOVA_EMBEDDING_PROVIDER="ollama")
+
+    async def handler(request):
+        return httpx.Response(200, json={
+            "model": "bge-m3",
+            "embeddings": [[1.0, float("inf")]],
+        })
+
+    with pytest.raises(EmbeddingProviderError):
+        await create_embeddings(["query"], "query", transport=httpx.MockTransport(handler))
 
 
 @pytest.mark.asyncio

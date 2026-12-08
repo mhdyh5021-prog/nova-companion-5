@@ -5,10 +5,15 @@ on:
   push:
     paths:
       - 'Nova_Companion_5.0_Android_Source.zip'
+      - 'mobile/**'
       - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: read
+
+concurrency:
+  group: nova-android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:

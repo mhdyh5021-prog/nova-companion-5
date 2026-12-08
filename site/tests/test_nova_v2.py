@@ -68,10 +68,11 @@ class NovaExperienceTests(unittest.TestCase):
         self.assertIn(".world-fallback-orb", css)
         self.assertIn(":focus-visible", css)
 
-    def test_scene_has_cavern_geometry_and_iridescent_core(self):
+    def test_scene_is_a_spatial_sci_fi_environment(self):
         scene = (ROOT / "scene.js").read_text(encoding="utf-8")
-        for token in ("createRockGeometry", "IcosahedronGeometry", "iridescence: 1",
-                      "TorusGeometry", "PointLight", "BufferGeometry",
+        for token in ("PerspectiveCamera", "TorusGeometry", "PointLight",
+                      "MeshPhysicalMaterial", "iridescence: 1", "CylinderGeometry",
+                      "stationNames", "camera.lookAt", "BufferGeometry",
                       "prefers-reduced-motion", "webglcontextlost",
                       "ResizeObserver", "IntersectionObserver"):
             self.assertIn(token, scene)

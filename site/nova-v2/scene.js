@@ -13,299 +13,285 @@ if (stage && canvas) {
   if (reducedMotion.matches) {
     showFallback();
   } else {
-    const controller = new AbortController();
-    let renderer;
-    let animationFrame = 0;
-    let resizeObserver;
-    let intersectionObserver;
-    let disposed = false;
-    let visible = true;
-    let scrollProgress = 0;
-    let pointerX = 0;
-    let pointerY = 0;
-    let targetPointerX = 0;
-    let targetPointerY = 0;
+    const abort = new AbortController();
+    let renderer, raf = 0, resizeObserver, intersectionObserver;
+    let disposed = false, visible = true, scroll = 0;
+    let pointerX = 0, pointerY = 0, aimX = 0, aimY = 0;
+    const clock = new THREE.Clock();
 
-    const stop = () => {
-      if (animationFrame) cancelAnimationFrame(animationFrame);
-      animationFrame = 0;
-    };
+    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
 
     try {
-      const compact = window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+      const compact = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
       const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x050408, compact ? 0.032 : 0.026);
-      const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-      camera.position.set(0, 0, 9.4);
+      scene.background = new THREE.Color(0x03040a);
+      scene.fog = new THREE.FogExp2(0x050611, 0.012);
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 260);
+      camera.position.set(0, 0, 13);
 
       renderer = new THREE.WebGLRenderer({
-        canvas,
-        alpha: true,
-        antialias: !compact,
-        powerPreference: 'high-performance',
-        stencil: false,
-        depth: true
+        canvas, alpha: false, antialias: !compact,
+        powerPreference: 'high-performance', stencil: false, depth: true
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.2 : 1.7));
-      renderer.setClearColor(0x040407, 0);
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, compact ? 1.15 : 1.65));
+      renderer.setSize(innerWidth, innerHeight, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
-
-      scene.add(new THREE.AmbientLight(0xaaa0c2, 0.9));
-      const keyLight = new THREE.PointLight(0xd9c2ff, 88, 34, 1.8);
-      keyLight.position.set(-4.5, 3.5, 5);
-      scene.add(keyLight);
-      const pinkLight = new THREE.PointLight(0xe4a6f5, 48, 24, 2);
-      pinkLight.position.set(-1.6, 1.6, 1.5);
-      scene.add(pinkLight);
-      const coolRim = new THREE.PointLight(0x819de9, 82, 30, 1.9);
-      coolRim.position.set(3.2, -1.8, -3);
-      scene.add(coolRim);
-      const floorLight = new THREE.SpotLight(0x9c83d8, 55, 24, Math.PI / 3.2, 0.55, 1.4);
-      floorLight.position.set(-1.2, 6, 4);
-      floorLight.target.position.set(-1.2, -2.6, -1);
-      scene.add(floorLight, floorLight.target);
+      renderer.toneMappingExposure = 1.2;
 
       const world = new THREE.Group();
       scene.add(world);
-      const cave = new THREE.Group();
-      world.add(cave);
 
-      const rockMaterial = (tone) => new THREE.MeshStandardMaterial({
-        color: tone,
-        roughness: 0.88,
-        metalness: 0.12,
-        flatShading: true
+      const ambient = new THREE.HemisphereLight(0x9ca8d9, 0x080713, 1.15);
+      scene.add(ambient);
+      const violet = new THREE.PointLight(0x8c65ff, 170, 72, 1.5);
+      violet.position.set(-7, 3, 3);
+      scene.add(violet);
+      const cyan = new THREE.PointLight(0x55dff2, 125, 64, 1.6);
+      cyan.position.set(7, -8, -8);
+      scene.add(cyan);
+      const pearl = new THREE.PointLight(0xe4d9ff, 95, 55, 1.8);
+      pearl.position.set(0, 0, 2);
+      scene.add(pearl);
+
+      const mat = (color, metalness = 0.7, roughness = 0.28, emissive = 0x000000, intensity = 0) =>
+        new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, emissiveIntensity: intensity });
+
+      const darkMetal = mat(0x111526, 0.88, 0.3, 0x17102b, 0.35);
+      const edgeMetal = mat(0x59617e, 0.92, 0.22, 0x24204b, 0.55);
+      const violetGlass = new THREE.MeshPhysicalMaterial({
+        color: 0xc5b6ff, metalness: 0.12, roughness: 0.08, transmission: 0.48,
+        thickness: 1.8, ior: 1.38, iridescence: 1, iridescenceIOR: 1.32,
+        iridescenceThicknessRange: [150, 620], clearcoat: 1, clearcoatRoughness: 0.06,
+        emissive: 0x30205c, emissiveIntensity: 0.32
+      });
+      const cyanGlass = new THREE.MeshPhysicalMaterial({
+        color: 0x9befff, metalness: 0.16, roughness: 0.12, transmission: 0.3,
+        thickness: 1.1, clearcoat: 1, emissive: 0x123a58, emissiveIntensity: 0.25
+      });
+      const glowLine = (color, opacity = 0.85) => new THREE.MeshBasicMaterial({
+        color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false
       });
 
-      function createRockGeometry(radius, seed) {
-        const geometry = new THREE.IcosahedronGeometry(radius, 3);
-        const positions = geometry.attributes.position;
-        for (let index = 0; index < positions.count; index += 1) {
-          const x = positions.getX(index);
-          const y = positions.getY(index);
-          const z = positions.getZ(index);
-          const waveA = Math.sin(x * 3.7 + seed) * Math.cos(y * 4.3 - seed * 0.7);
-          const waveB = Math.sin(z * 5.2 + y * 2.4 + seed * 1.3);
-          const waveC = Math.cos(x * 7.1 - z * 3.2 + seed);
-          const displacement = 1 + waveA * 0.12 + waveB * 0.075 + waveC * 0.04;
-          positions.setXYZ(index, x * displacement, y * displacement, z * displacement);
+      // The chamber is a real 3D corridor: repeating structural ribs, suspended rails and a luminous vanishing point.
+      const corridor = new THREE.Group();
+      world.add(corridor);
+      for (let i = 0; i < 22; i++) {
+        const y = 8 - i * 5.4;
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(8.7, 0.035, 8, 120), i % 2 ? edgeMetal : darkMetal);
+        rib.position.set(0, y, -15);
+        rib.scale.set(1, 1.08, 1);
+        corridor.add(rib);
+        const inner = new THREE.Mesh(new THREE.TorusGeometry(8.48, 0.012, 6, 120), glowLine(i % 3 ? 0x8061db : 0x51d9eb, 0.24));
+        inner.position.set(0, y, -14.88);
+        corridor.add(inner);
+        for (const side of [-1, 1]) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.13, 5.2, 0.16), darkMetal);
+          rail.position.set(side * 7.7, y - 2.7, -13.6);
+          corridor.add(rail);
+          const lightRail = new THREE.Mesh(new THREE.BoxGeometry(0.025, 4.7, 0.035), glowLine(side < 0 ? 0x9a6cff : 0x51d9eb, 0.55));
+          lightRail.position.set(side * 7.58, y - 2.7, -13.48);
+          corridor.add(lightRail);
         }
-        geometry.computeVertexNormals();
-        return geometry;
       }
 
-      let seed = 0;
-      function addRock(position, scale, tone, rotation = [0, 0, 0]) {
-        seed += 1;
-        const rock = new THREE.Mesh(createRockGeometry(1, seed * 1.73), rockMaterial(tone));
-        rock.position.set(...position);
-        rock.scale.set(...scale);
-        rock.rotation.set(...rotation);
-        cave.add(rock);
-        return rock;
+      // Thin coordinate grid and distant light lanes anchor the scene in a believable space.
+      const grid = new THREE.Group();
+      for (let i = -10; i <= 10; i++) {
+        const vertical = new THREE.Mesh(new THREE.BoxGeometry(0.012, 120, 0.012), glowLine(0x7d70ad, 0.11));
+        vertical.position.set(i * 1.1, -48, -22);
+        grid.add(vertical);
+        const horizontal = new THREE.Mesh(new THREE.BoxGeometry(22, 0.012, 0.012), glowLine(0x5c8cae, 0.12));
+        horizontal.position.set(0, -48 + i * 5.5, -22);
+        grid.add(horizontal);
+      }
+      world.add(grid);
+
+      const stations = [];
+      const stationNames = ['NOVA CORE', 'MEMORY FIELD', 'MODEL ROUTER', 'CREATION ENGINE', 'NEURAL ARCHITECTURE', 'MULTI-PLATFORM', 'PRIVACY SHIELD', 'SIGNAL ARRAY', 'SINGULARITY'];
+      for (let i = 0; i < 9; i++) {
+        const group = new THREE.Group();
+        group.position.set((i % 2 ? 0.75 : -0.5), -i * 13.2, -7.5);
+        world.add(group);
+        const size = i === 0 ? 1.65 : 1.1 + (i % 3) * 0.16;
+
+        const outer = new THREE.Mesh(new THREE.TorusGeometry(size * 1.95, 0.025, 8, 140), edgeMetal);
+        outer.rotation.set(0.28 + i * 0.08, 0.2, -0.22);
+        group.add(outer);
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(size * 2.08, 0.009, 6, 140), glowLine(i % 2 ? 0x6bdff1 : 0xa78aff, 0.8));
+        halo.rotation.copy(outer.rotation);
+        group.add(halo);
+
+        const sphere = new THREE.Mesh(new THREE.SphereGeometry(size, compact ? 40 : 64, compact ? 32 : 48), i % 3 === 1 ? cyanGlass : violetGlass);
+        sphere.position.z = 0.1;
+        group.add(sphere);
+
+        const inner = new THREE.Mesh(new THREE.SphereGeometry(size * 0.62, 32, 24), new THREE.MeshBasicMaterial({
+          color: i % 2 ? 0x63dcf2 : 0xb69aff, transparent: true, opacity: 0.12,
+          blending: THREE.AdditiveBlending
+        }));
+        group.add(inner);
+
+        for (let j = 0; j < 3; j++) {
+          const orbit = new THREE.Mesh(new THREE.TorusGeometry(size * (1.25 + j * 0.22), 0.008 + j * 0.002, 6, 100),
+            glowLine(j === 1 ? 0x66e4ee : 0xb49aff, 0.44));
+          orbit.rotation.set(Math.PI * (0.25 + j * 0.18), j * 0.72, j * 0.9);
+          group.add(orbit);
+        }
+
+        // Floating precision-machined shards create scale and parallax around each intelligence node.
+        for (let j = 0; j < 8; j++) {
+          const angle = j / 8 * Math.PI * 2;
+          const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.12 + (j % 3) * 0.035, 0), j % 2 ? edgeMetal : darkMetal);
+          shard.position.set(Math.cos(angle) * size * 2.65, Math.sin(angle) * size * 2.1, Math.sin(angle * 2) * 0.7);
+          shard.rotation.set(angle, angle * 0.7, angle * 0.4);
+          group.add(shard);
+        }
+
+        const light = new THREE.PointLight(i % 2 ? 0x57d8ef : 0x9b70ff, 24, 11, 2);
+        light.position.set(0, 0, 1);
+        group.add(light);
+        stations.push({ group, sphere, outer, halo, light, index: i });
       }
 
-      // Tall broken walls create the dark stone passage around the luminous center.
-      const wallTones = [0x111117, 0x17171e, 0x0c0c11, 0x1b1a22, 0x101016];
-      for (let side of [-1, 1]) {
-        const sign = side;
-        addRock([sign * 5.2, 0.8, -2.2], [2.35, 5.6, 2.35], wallTones[0], [0.05, 0.15 * sign, -0.08 * sign]);
-        addRock([sign * 4.1, 2.8, -0.9], [1.75, 3.4, 1.8], wallTones[1], [0.2 * sign, 0.3, 0.16 * sign]);
-        addRock([sign * 4.55, -2.0, -0.2], [2.0, 2.9, 2.1], wallTones[2], [0.1, -0.22 * sign, 0.12]);
-        addRock([sign * 6.1, -3.4, -3.4], [2.6, 2.3, 2.4], wallTones[3], [0.1, 0.3, 0.2 * sign]);
-        addRock([sign * 3.85, 4.7, -3.7], [2.7, 2.0, 2.6], wallTones[4], [0.15, 0.15 * sign, -0.16]);
-        addRock([sign * 5.0, 5.5, -1.3], [2.0, 2.3, 2.0], wallTones[0], [0.25, 0.3 * sign, 0.08]);
+      // A distant monumental aperture gives the corridor a visible destination.
+      const portal = new THREE.Group();
+      portal.position.set(0, -108, -24);
+      world.add(portal);
+      for (let i = 0; i < 5; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(4.2 + i * 0.55, 0.028 - i * 0.003, 8, 160),
+          i % 2 ? edgeMetal : glowLine(0x9474ee, 0.35));
+        ring.position.z = -i * 0.18;
+        ring.rotation.z = i * 0.16;
+        portal.add(ring);
+      }
+      const portalCore = new THREE.Mesh(new THREE.SphereGeometry(2.2, 64, 48), violetGlass);
+      portalCore.position.z = -1;
+      portal.add(portalCore);
+
+      // Layered dust and energy motes, kept deliberately sparse.
+      const moteCount = compact ? 520 : 1250;
+      const positions = new Float32Array(moteCount * 3);
+      const speeds = new Float32Array(moteCount);
+      for (let i = 0; i < moteCount; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 32;
+        positions[i * 3 + 1] = -Math.random() * 122 + 10;
+        positions[i * 3 + 2] = -28 + Math.random() * 32;
+        speeds[i] = 0.08 + Math.random() * 0.28;
+      }
+      const dustGeometry = new THREE.BufferGeometry();
+      dustGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
+        color: 0xc4b7f4, size: compact ? 0.022 : 0.028, transparent: true, opacity: 0.62,
+        sizeAttenuation: true, blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      world.add(dust);
+
+      const beams = [];
+      for (let i = 0; i < 8; i++) {
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.18, 30, 12, 1, true),
+          new THREE.MeshBasicMaterial({ color: i % 2 ? 0x6c65d8 : 0x52d5e8, transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false }));
+        beam.position.set((i - 3.5) * 1.7, -42, -18);
+        beam.rotation.z = (i - 3.5) * 0.025;
+        world.add(beam);
+        beams.push(beam);
       }
 
-      // Foreground rubble gives the camera a strong sense of physical depth.
-      const rubble = [
-        [-4.5, -4.1, 1.3, 1.55, 0.62, 1.4],
-        [-2.7, -4.2, 0.5, 1.05, 0.48, 0.95],
-        [-0.5, -4.55, -0.2, 1.5, 0.55, 1.15],
-        [2.2, -4.25, 0.9, 1.1, 0.48, 1.05],
-        [4.1, -4.0, -0.3, 1.75, 0.68, 1.4]
-      ];
-      for (const [x, y, z, sx, sy, sz] of rubble) {
-        addRock([x, y, z], [sx, sy, sz], 0x17161d, [0.18, x * 0.08, x * -0.035]);
-      }
-
-      // The orb is a smooth pearlescent glass body, not a mechanical wireframe core.
-      const orbGroup = new THREE.Group();
-      orbGroup.position.set(compact ? 0 : -1.05, 0.12, 0);
-      world.add(orbGroup);
-
-      const orbMaterial = new THREE.MeshPhysicalMaterial({
-        color: 0xc3b3f1,
-        roughness: 0.12,
-        metalness: 0.08,
-        transmission: 0.16,
-        thickness: 1.1,
-        ior: 1.34,
-        iridescence: 1,
-        iridescenceIOR: 1.3,
-        iridescenceThicknessRange: [120, 560],
-        clearcoat: 1,
-        clearcoatRoughness: 0.06,
-        emissive: 0x31224e,
-        emissiveIntensity: 0.34
-      });
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(1.22, compact ? 72 : 112, compact ? 56 : 88), orbMaterial);
-      orbGroup.add(orb);
-
-      const innerHalo = new THREE.Mesh(
-        new THREE.SphereGeometry(1.27, compact ? 48 : 72, compact ? 36 : 56),
-        new THREE.MeshBasicMaterial({ color: 0xb69bff, transparent: true, opacity: 0.055, side: THREE.BackSide })
-      );
-      orbGroup.add(innerHalo);
-
-      // One delicate tilted orbital ring is the signature silhouette from the reference.
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(1.62, 0.012, 10, compact ? 120 : 220),
-        new THREE.MeshBasicMaterial({ color: 0xe5d5ff, transparent: true, opacity: 0.94 })
-      );
-      ring.rotation.set(1.16, 0.12, -0.32);
-      orbGroup.add(ring);
-
-      const ringGlow = new THREE.Mesh(
-        new THREE.TorusGeometry(1.64, 0.028, 8, compact ? 100 : 180),
-        new THREE.MeshBasicMaterial({ color: 0x9c83e7, transparent: true, opacity: 0.12 })
-      );
-      ringGlow.rotation.copy(ring.rotation);
-      orbGroup.add(ringGlow);
-
-      const coreLight = new THREE.PointLight(0xbaa0ff, 16, 9, 2);
-      coreLight.position.set(0, 0, 0);
-      orbGroup.add(coreLight);
-
-      // Sparse motes catch the cave light without turning the scene into a star field.
-      const moteCount = compact ? 32 : 70;
-      const motePositions = new Float32Array(moteCount * 3);
-      for (let index = 0; index < moteCount; index += 1) {
-        const angle = Math.random() * Math.PI * 2;
-        const radius = 2.7 + Math.random() * 4.5;
-        motePositions[index * 3] = Math.cos(angle) * radius;
-        motePositions[index * 3 + 1] = (Math.random() - 0.5) * 9;
-        motePositions[index * 3 + 2] = -4 + Math.random() * 8;
-      }
-      const moteGeometry = new THREE.BufferGeometry();
-      moteGeometry.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
-      const motes = new THREE.Points(
-        moteGeometry,
-        new THREE.PointsMaterial({ color: 0xcab9ef, size: compact ? 0.018 : 0.023, transparent: true, opacity: 0.3, sizeAttenuation: true })
-      );
-      world.add(motes);
-
-      const clock = new THREE.Clock();
-      let maxScroll = 1;
-
-      const refreshSize = () => {
-        if (disposed) return;
-        const width = Math.max(1, window.innerWidth);
-        const height = Math.max(1, window.innerHeight);
-        renderer.setSize(width, height, false);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-        maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      let maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      const updateScroll = () => {
+        maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+        scroll = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       };
-
+      const resize = () => {
+        if (disposed) return;
+        renderer.setSize(innerWidth, innerHeight, false);
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        updateScroll();
+      };
       if ('ResizeObserver' in window) {
-        resizeObserver = new ResizeObserver(refreshSize);
+        resizeObserver = new ResizeObserver(resize);
         resizeObserver.observe(document.documentElement);
-      } else {
-        window.addEventListener('resize', refreshSize, { passive: true, signal: controller.signal });
       }
-      window.addEventListener('resize', refreshSize, { passive: true, signal: controller.signal });
-      window.addEventListener('scroll', () => {
-        maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-      }, { passive: true, signal: controller.signal });
-      if (!compact) {
-        window.addEventListener('pointermove', (event) => {
-          targetPointerX = (event.clientX / Math.max(1, window.innerWidth) - 0.5) * 0.24;
-          targetPointerY = (event.clientY / Math.max(1, window.innerHeight) - 0.5) * 0.18;
-        }, { passive: true, signal: controller.signal });
-      }
-      refreshSize();
+      window.addEventListener('resize', resize, { passive: true, signal: abort.signal });
+      window.addEventListener('scroll', updateScroll, { passive: true, signal: abort.signal });
+      if (!compact) window.addEventListener('pointermove', event => {
+        aimX = (event.clientX / innerWidth - 0.5) * 0.7;
+        aimY = (event.clientY / innerHeight - 0.5) * 0.38;
+      }, { passive: true, signal: abort.signal });
+      updateScroll();
 
-      function draw() {
-        animationFrame = 0;
+      function render() {
+        raf = 0;
         if (disposed || document.hidden || !visible) return;
-        animationFrame = requestAnimationFrame(draw);
-        const delta = Math.min(clock.getDelta(), 0.05);
-        const time = clock.elapsedTime;
-        pointerX += (targetPointerX - pointerX) * 0.032;
-        pointerY += (targetPointerY - pointerY) * 0.032;
+        raf = requestAnimationFrame(render);
+        const t = clock.getElapsedTime();
+        pointerX += (aimX - pointerX) * 0.025;
+        pointerY += (aimY - pointerY) * 0.025;
 
-        orbGroup.rotation.y = Math.sin(time * 0.14) * 0.12 + pointerX * 0.24;
-        orbGroup.rotation.x = Math.sin(time * 0.19) * 0.035 + pointerY * 0.2;
-        orb.scale.setScalar(1 + Math.sin(time * 0.82) * 0.012);
-        ring.rotation.z = -0.32 + time * 0.035;
-        ringGlow.rotation.z = ring.rotation.z;
-        motes.rotation.y = time * 0.006;
+        const route = scroll * 105;
+        camera.position.x += (pointerX * 0.72 - camera.position.x) * 0.025;
+        camera.position.y += (-route - camera.position.y) * 0.045;
+        camera.position.z += (13 + Math.sin(t * 0.18) * 0.12 - camera.position.z) * 0.025;
+        camera.lookAt(pointerX * 0.25, -route - 2.8 + pointerY * 0.25, -15);
 
-        const drift = Math.sin(scrollProgress * Math.PI);
-        camera.position.set(pointerX * 0.34, pointerY * 0.24 + drift * 0.22, 9.4 - drift * 0.25);
-        camera.lookAt(0, drift * -0.12, -0.25);
-        orbGroup.position.x = compact ? 0 : -1.05 + scrollProgress * 0.44;
-        orbGroup.position.y = 0.12 + Math.sin(time * 0.34) * 0.045 - scrollProgress * 0.35;
-
-        keyLight.intensity = 88 + Math.sin(time * 0.42) * 5;
-        pinkLight.intensity = 48 + Math.sin(time * 0.58 + 1.4) * 4;
+        stations.forEach(({ group, sphere, outer, halo, light, index }) => {
+          const phase = t * (0.12 + index * 0.006);
+          group.rotation.y = Math.sin(phase) * 0.12 + pointerX * 0.08;
+          group.rotation.x = Math.cos(phase * 0.8) * 0.055;
+          sphere.scale.setScalar(1 + Math.sin(t * 0.65 + index) * 0.018);
+          outer.rotation.z += 0.0007 * (index % 2 ? -1 : 1);
+          halo.rotation.z -= 0.0005;
+          light.intensity = 22 + Math.sin(t * 0.8 + index) * 3;
+        });
+        portal.rotation.z = Math.sin(t * 0.08) * 0.06;
+        portalCore.scale.setScalar(1 + Math.sin(t * 0.5) * 0.018);
+        dust.rotation.y = Math.sin(t * 0.035) * 0.035;
+        const attr = dustGeometry.attributes.position;
+        for (let i = 0; i < moteCount; i++) {
+          const idx = i * 3 + 1;
+          attr.array[idx] += speeds[i] * 0.012;
+          if (attr.array[idx] > 12) attr.array[idx] = -112;
+        }
+        attr.needsUpdate = true;
+        beams.forEach((beam, i) => { beam.material.opacity = 0.022 + (Math.sin(t * 0.32 + i) + 1) * 0.012; });
+        violet.intensity = 165 + Math.sin(t * 0.24) * 12;
+        cyan.intensity = 120 + Math.cos(t * 0.2) * 10;
         renderer.render(scene, camera);
       }
-
-      const start = () => {
-        if (!animationFrame && !document.hidden && !disposed && visible) draw();
-      };
+      const start = () => { if (!raf && !document.hidden && !disposed && visible) render(); };
       const cleanup = () => {
         if (disposed) return;
-        disposed = true;
-        stop();
-        controller.abort();
-        resizeObserver?.disconnect();
-        intersectionObserver?.disconnect();
-        renderer.dispose();
-        scene.traverse((object) => {
+        disposed = true; stop(); abort.abort();
+        resizeObserver?.disconnect(); intersectionObserver?.disconnect();
+        scene.traverse(object => {
           object.geometry?.dispose?.();
-          if (Array.isArray(object.material)) object.material.forEach((entry) => entry.dispose?.());
+          if (Array.isArray(object.material)) object.material.forEach(material => material.dispose?.());
           else object.material?.dispose?.();
         });
+        renderer.dispose();
       };
 
-      intersectionObserver = new IntersectionObserver((entries) => {
-        visible = entries.some((entry) => entry.isIntersecting);
-        if (visible) start();
-        else stop();
+      intersectionObserver = new IntersectionObserver(entries => {
+        visible = entries.some(entry => entry.isIntersecting);
+        if (visible) start(); else stop();
       }, { threshold: 0 });
       intersectionObserver.observe(stage);
-
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) stop();
-        else start();
-      }, { signal: controller.signal });
-      canvas.addEventListener('webglcontextlost', (event) => {
-        event.preventDefault();
-        stop();
-        showFallback();
-      }, { signal: controller.signal });
-      window.addEventListener('pagehide', (event) => {
-        if (event.persisted) stop();
-        else cleanup();
-      }, { signal: controller.signal });
-      window.addEventListener('pageshow', () => {
-        if (!disposed) { refreshSize(); start(); }
-      }, { signal: controller.signal });
+      document.addEventListener('visibilitychange', () => document.hidden ? stop() : start(), { signal: abort.signal });
+      canvas.addEventListener('webglcontextlost', event => {
+        event.preventDefault(); stop(); showFallback();
+      }, { signal: abort.signal });
+      window.addEventListener('pagehide', event => event.persisted ? stop() : cleanup(), { signal: abort.signal });
+      window.addEventListener('pageshow', () => { if (!disposed) { resize(); start(); } }, { signal: abort.signal });
 
       canvas.hidden = false;
       stage.dataset.sceneState = 'ready';
-      refreshSize();
+      resize();
       start();
     } catch (error) {
       stop();
       showFallback();
-      console.warn('NOVA cavern scene fallback:', error);
+      console.warn('NOVA spatial environment fallback:', error);
     }
   }
 }

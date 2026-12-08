@@ -1,0 +1,31 @@
+name: Nova Website Validation
+
+on:
+  push:
+    paths:
+      - 'site/**'
+      - '.github/workflows/site-validation.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - '.github/workflows/site-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: node --check site/avatar3d.js
+      - name: Run website avatar regression tests
+        run: node --test site/tests/avatar3d.test.mjs

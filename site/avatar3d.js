@@ -4,17 +4,14 @@
  */
 (function(){
   'use strict';
-  const CDN='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+  const THREE_MODULE='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function loadThree(){
+    // Three.js r160 still ships the classic UMD build. Use its ES module entry
+    // explicitly so this remains compatible with r161+, where three.min.js
+    // was removed. Dynamic import keeps this file usable as a classic script.
     if(window.THREE)return Promise.resolve(window.THREE);
-    return new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
-      script.src=CDN;script.async=true;
-      script.onload=()=>window.THREE?resolve(window.THREE):reject(new Error('Three.js unavailable'));
-      script.onerror=()=>reject(new Error('Three.js could not be loaded'));
-      document.head.appendChild(script);
-    });
+    return import(THREE_MODULE).then(module=>module);
   }
   function init(THREE){
     const root=document.getElementById('novaHologram');
@@ -27,7 +24,7 @@
     try{
       renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
     }catch(e){canvas.remove();return;}
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
     renderer.setClearColor(0x000000,0);
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     const scene=new THREE.Scene();
@@ -119,7 +116,9 @@
     const observer=window.ResizeObserver?new ResizeObserver(resize):null;
     if(observer)observer.observe(root);else window.addEventListener('resize',resize);
     resize();
+    let pageVisible=!document.hidden;
     function animate(){
+      if(!pageVisible||reduced)return;
       raf=requestAnimationFrame(animate);frame+=.012;
       lookX+=(targetX-lookX)*.045;lookY+=(targetY-lookY)*.045;
       head.rotation.x=lookX+Math.sin(frame*.7)*.018;
@@ -134,7 +133,26 @@
     }
     root.classList.add('nova-3d-ready');
     root.dataset.avatar='3d';
-    if(!reduced)animate();else renderer.render(scene,camera);
+    const onVisibility=()=>{
+      pageVisible=!document.hidden;
+      if(!pageVisible){if(raf)cancelAnimationFrame(raf);raf=0;}
+      else if(!reduced&&!raf)animate();
+    };
+    document.addEventListener('visibilitychange',onVisibility);
+    canvas.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();
+      if(raf)cancelAnimationFrame(raf);raf=0;
+      root.classList.remove('nova-3d-ready');
+      root.dataset.avatar='fallback';
+    },false);
+    canvas.addEventListener('webglcontextrestored',()=>{
+      root.classList.add('nova-3d-ready');
+      root.dataset.avatar='3d';
+      resize();
+      if(!reduced&&pageVisible&&!raf)animate();
+      else renderer.render(scene,camera);
+    },false);
+    if(!reduced&&pageVisible)animate();else renderer.render(scene,camera);
     window.addEventListener('nova:avatar-state',e=>{
       const next=e.detail&&e.detail.state;
       if(['idle','thinking','speaking','happy'].includes(next)){

@@ -99,7 +99,7 @@ def provider_url_is_safe(url: str) -> bool:
             APP_ENV == "development"
             and parsed.scheme == "http"
             and parsed.hostname in {"127.0.0.1", "localhost"}
-            and parsed.port is not None
+            and (parsed.port is None or 1 <= parsed.port <= 65535)
         )
     except (TypeError, ValueError):
         return False

@@ -1,16 +1,17 @@
 # اتصال Nemotron Embedding به NOVA 5.0
 
-## تصمیم سخت‌افزاری
+## تصمیم سخت‌افزاری و محدودیت سیستم فعلی
 
-سیستم هدف این پروژه Windows 10 + RTX 3060 Ti 8GB است. طبق Support Matrix رسمی NVIDIA:
+سیستم فعلی هدف پروژه Windows 10 + RTX 3060 Ti 8GB است. دو جدول رسمی NVIDIA باید جداگانه تفسیر شوند:
 
-- RTX 3060 Ti بر پایه Compute Capability 8.6 است.
-- مدل `nvidia/llama-nemotron-embed-1b-v2` برای Compute Capability 8.6 با FP16 در جدول پیکربندی‌های بهینه‌شده آمده است.
-- پیکربندی fallback همین مدل به حدود 3.6 GiB حافظه GPU و 9 GB فضای دیسک (کانتینر و مدل با هم) نیاز دارد و سقف طول ورودی آن 4096 توکن است.
-- مدل جدیدتر `Nemotron-3.5-Embed-1B` در فهرست GPUهای بهینه‌شده، RTX 3060 Ti را ندارد؛ بنابراین انتخاب پیش‌فرض این دستگاه نیست.
-- مدل قدیمی `llama-nemotron-embed-1b-v2` در صفحه مدل میزبانی‌شده NVIDIA deprecated اعلام شده است. این پروژه از مسیر self-hosted NIM استفاده می‌کند؛ پیش از هر ارتقای نسخه باید پشتیبانی نسخه کانتینر و مدل دوباره بررسی شود.
+- جدول مدل `nvidia/llama-nemotron-embed-1b-v2`، Compute Capability برابر 8.6 را با FP16 در ردهٔ optimized فهرست می‌کند؛ برای پیکربندی fallback نیز حدود 3.6 GiB حافظه GPU و 9 GB فضای دیسک درج شده است.
+- اما راهنمای رسمی **NVIDIA NIM on WSL2** فقط Windows 11 build 23H2 یا جدیدتر و کارت‌های GeForce RTX سری 40 و 50 را در پیش‌نیازهای خود ذکر می‌کند.
 
-این جدول تضمین عملکرد واقعی روی دستگاه کاربر نیست. اجرای عملی، مصرف حافظه و سرعت هنوز روی سیستم Windows 10 کاربر آزمایش نشده‌اند. هنگام اجرای هم‌زمان مدل گفت‌وگوی Ollama، حافظه GPU مشترک می‌شود؛ برای اولین آزمایش، batch کوچک و اجرای embedding به‌صورت نوبتی توصیه می‌شود.
+بنابراین سازگاری kernel مدل با CC 8.6 به معنی پشتیبانی رسمی NIM روی Windows 10 + RTX 3060 Ti نیست. روی سیستم فعلی کاربر، نصب NIM از مسیر WSL2 رسماً پشتیبانی نمی‌شود و نباید با این راهنما اجرا شود. تا وقتی سیستم‌عامل/سخت‌افزار به ترکیب پشتیبانی‌شده تغییر نکند یا NVIDIA پشتیبانی تازه‌ای اعلام نکند، NIM را به‌عنوان راهکار نصب محلی پیشنهاد نمی‌کنیم.
+
+برای محیط فعلی Windows 10، گزینهٔ اجرایی ساده‌تر استفاده از مدل embedding محلی از طریق Ollama است. کاتالوگ رسمی Ollama، مدل `bge-m3` را به‌عنوان مدل embedding چندزبانه با پشتیبانی بیش از 100 زبان و پنجرهٔ متنی 8192 توکن ارائه می‌کند. اندازهٔ دانلود فعلی در کتابخانهٔ Ollama حدود 1.2 GB درج شده است. این یک مسیر جایگزین است، نه همان مدل Nemotron.
+
+## معماری پیاده‌سازی‌شده در این شاخه
 
 ## معماری پیاده‌سازی‌شده در این شاخه
 
@@ -33,50 +34,32 @@ query vectors / passage vectors
 
 **محدودیت مهم:** این تغییر API تولید بردار را اضافه می‌کند؛ هنوز پایگاه برداری یا حافظه پایدار، chunking فایل‌ها، حذف/به‌روزرسانی اسناد و retrieval نهایی در این مخزن پیاده‌سازی نشده است. بنابراین تا زمان افزودن vector store و تست end-to-end، نباید ادعا شود که حافظه معنایی NOVA کامل شده است.
 
-## راه‌اندازی NIM در Windows 10
+## راه‌اندازی NIM روی سیستم فعلی
 
-NVIDIA برای اجرای NIM روی RTX AI PC/Workstation استفاده از WSL2 را لازم می‌داند. Docker Desktop باید با backend مربوط به WSL2 و دسترسی GPU آماده باشد. قبل از ادامه، پشتیبانی GPU در WSL و Docker را جداگانه بررسی کنید.
+این بخش عمداً به‌عنوان دستور نصب برای Windows 10 + RTX 3060 Ti ارائه نمی‌شود، زیرا پیش‌نیازهای رسمی NVIDIA NIM on WSL2 این ترکیب را پوشش نمی‌دهد. اجرای فرمان‌های Docker زیر روی سیستم فعلی توصیه نمی‌شود.
 
-1. یک حساب NVIDIA NGC بسازید و شرایط مجوز مدل/کانتینر را در صفحه NGC بپذیرید.
-2. در توزیع Ubuntu داخل WSL2، یک NGC API key و یک Hugging Face token را فقط در shell امن خود تنظیم کنید؛ آن‌ها را در Git ذخیره نکنید.
-3. به NGC login کنید:
+برای اجرای رسمی NIM ابتدا باید سیستم به یک پیکربندی پشتیبانی‌شده برسد؛ سپس پیش‌نیازهای WSL2، درایور NVIDIA، runtime کانتینر و مدل/مجوزهای دقیق نسخهٔ 2.5.0 از مستندات NVIDIA دوباره بررسی شوند. حتی در آن شرایط نیز شناسهٔ مدل سرو‌شده باید با خروجی `/v1/models` تطبیق داده شود.
 
-```bash
-export NGC_API_KEY="YOUR_NGC_API_KEY"
-export HF_TOKEN="YOUR_HUGGING_FACE_TOKEN"
-echo "$NGC_API_KEY" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+## جایگزین پیشنهادی برای Windows 10: Ollama + BGE-M3
+
+Ollama مدل `bge-m3` را با API محلی `POST http://127.0.0.1:11434/api/embed` ارائه می‌کند. روی دستگاهی که Ollama از قبل نصب است، پس از اتصال مجدد به رایانه می‌توان مدل را دریافت و آزمایش کرد:
+
+```powershell
+ollama pull bge-m3
 ```
 
-4. cache بسازید و کانتینر را با checkpoint سازگار با Compute Capability 8.6 اجرا کنید:
+سپس در PowerShell:
 
-```bash
-export IMG_NAME="nvcr.io/nim/nvidia/nemotron-embed:2.5.0"
-export LOCAL_NIM_CACHE="$HOME/.cache/nova-nim"
-mkdir -p "$LOCAL_NIM_CACHE/cache" "$LOCAL_NIM_CACHE/weights"
+```powershell
+$body = @{
+  model = "bge-m3"
+  input = @("این یک آزمون بازیابی معنایی فارسی برای نوا است.")
+} | ConvertTo-Json -Depth 4
 
-docker pull "$IMG_NAME"
-
-docker run --rm --name nova-nemotron-embed \
-  --gpus all \
-  -p 127.0.0.1:8001:8000 \
-  -e NIM_ENGINE_MODEL_NAME=nvidia/llama-nemotron-embed-1b-v2 \
-  -e NIM_ENGINE_PRECISION=fp16 \
-  -e HF_TOKEN \
-  -v "$LOCAL_NIM_CACHE/cache:/opt/cache" \
-  -v "$LOCAL_NIM_CACHE/weights:/model" \
-  "$IMG_NAME"
+Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/embed" -Method Post -ContentType "application/json" -Body $body
 ```
 
-اگر دانلود مدل از Hugging Face در دسترس نبود، روش دانلود NGC و متغیر `NIM_ENGINE_MODEL_DOWNLOAD_PROVIDER=ngc` را طبق راهنمای رسمی NIM تنظیم کنید. NGC_API_KEY برای pull کردن کانتینر لازم است؛ در روش دانلود وزن از NGC نیز همان کلید به کانتینر داده می‌شود. برای provider پیش‌فرض Hugging Face از HF_TOKEN استفاده می‌شود.
-
-5. در ترمینال دیگر آماده بودن سرویس را بررسی کنید:
-
-```bash
-curl http://127.0.0.1:8001/v1/health/ready
-curl http://127.0.0.1:8001/v1/models
-```
-
-شناسه واقعی مدل برگشتی از `/v1/models` باید با `NOVA_EMBEDDING_MODEL` یکسان باشد. در صورت تفاوت، مقدار پیکربندی را با شناسه سرو‌شده هماهنگ کنید.
+این تست باید یک بردار عددی برگرداند. اجرای واقعی و کیفیت بازیابی روی دستگاه کاربر هنوز آزمایش نشده است. در این شاخه، endpoint بک‌اند فعلاً کلاینت NVIDIA NIM را پیاده‌سازی می‌کند؛ اتصال provider به Ollama باید به‌عنوان تغییر جداگانه و با تست مستقل افزوده شود، نه اینکه صرفاً نشانی endpoint عوض شود.
 
 ## تنظیم بک‌اند NOVA
 

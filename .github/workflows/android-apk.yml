@@ -44,6 +44,15 @@ jobs:
           Copy-Item -Path (Join-Path $sourceRoot "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
           Write-Host "Files successfully moved to GitHub root."
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify mobile source package
+        shell: pwsh
+        run: python mobile/tools/verify_mobile_project.py
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:

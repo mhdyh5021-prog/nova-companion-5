@@ -8,13 +8,15 @@
   const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function loadThree(){
     if(window.THREE)return Promise.resolve(window.THREE);
-    return new Promise((resolve,reject)=>{
+    if(window.NovaThreeReady)return window.NovaThreeReady;
+    window.NovaThreeReady=new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.src=CDN;script.async=true;
       script.onload=()=>window.THREE?resolve(window.THREE):reject(new Error('Three.js unavailable'));
       script.onerror=()=>reject(new Error('Three.js could not be loaded'));
       document.head.appendChild(script);
     });
+    return window.NovaThreeReady;
   }
   function init(THREE){
     const root=document.getElementById('novaHologram');

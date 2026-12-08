@@ -40,7 +40,7 @@ const names=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه',
 const shifts={0:['12:00','16:30'],1:['10:00','22:00'],2:['10:00','15:00'],3:['16:00','22:00'],4:['12:00','16:30'],5:null,6:['10:00','22:00']};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const validTime=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-const validDate=v=>{if(typeof v!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00');return !Number.isNaN(d.getTime())&&iso(d)===v};
+const validDate=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00');return !Number.isNaN(d.getTime())&&iso(d)===v};
 const duration=s=>{if(!s)return 0;const [ah,am]=s[0].split(':').map(Number),[bh,bm]=s[1].split(':').map(Number);return (bh*60+bm-ah*60-am)/60};
 function loadRecords(){
  try{

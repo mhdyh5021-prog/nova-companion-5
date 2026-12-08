@@ -57,6 +57,23 @@ class NovaExperienceTests(unittest.TestCase):
         self.assertIn("PARTIALLY COMPLETE", html)
         self.assertIn('href="../index.html"', html)
 
+
+    def test_keyboard_navigation_and_scene_fallback(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        css = (ROOT / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('class="skip-link"', html)
+        self.assertIn('aria-controls="navigation"', html)
+        self.assertIn('id="main-content"', html)
+        self.assertIn('class="scene-fallback"', html)
+        self.assertIn('.scene-wrap[data-scene-state="ready"] .scene-fallback', css)
+        self.assertIn(':focus-visible', css)
+
+    def test_scene_has_adaptive_quality_and_safe_lifecycle(self):
+        scene = (ROOT / "scene.js").read_text(encoding="utf-8")
+        for token in ("particleCount = compact ? 260 : 560", "pixelRatioCap = compact ? 1.15 : 1.4",
+                      "clock.getDelta()", "webglcontextlost", "AbortController", "canvas.hidden = true"):
+            self.assertIn(token, scene)
+
     def test_css_delimiters(self):
         css = (ROOT / "styles.css").read_text(encoding="utf-8")
         self.assertEqual(css.count("{"), css.count("}"))

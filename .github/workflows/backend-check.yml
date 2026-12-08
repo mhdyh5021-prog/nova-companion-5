@@ -2,7 +2,7 @@ name: Nova Backend Checks
 
 on:
   push:
-    branches: [main, feature/secure-ai-backend-foundation]
+    branches: [main, maintenance/full-project-hardening-2026-12]
     paths:
       - "backend/**"
       - ".github/workflows/backend-check.yml"

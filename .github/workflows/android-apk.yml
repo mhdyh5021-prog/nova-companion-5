@@ -3,9 +3,17 @@ name: Nova Companion Android APK
 on:
   workflow_dispatch:
   push:
+    branches: [main, maintenance/full-project-hardening-2026-12]
     paths:
       - 'Nova_Companion_5.0_Android_Source.zip'
       - '.github/workflows/android-apk.yml'
+  pull_request:
+    paths:
+      - 'Nova_Companion_5.0_Android_Source.zip'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -36,6 +44,15 @@ jobs:
           Copy-Item -Path (Join-Path $sourceRoot "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
           Write-Host "Files successfully moved to GitHub root."
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify mobile source package
+        shell: pwsh
+        run: python mobile/tools/verify_mobile_project.py
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -45,6 +62,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.1'
           channel: stable
           cache: true
 
@@ -74,3 +92,13 @@ jobs:
             NOVA_ANDROID_OUTPUT/*.apk
             mobile/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
+
+      - name: Upload build diagnostics
+        if: always() && failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nova_Companion_5.0_Android_Build_Diagnostics
+          path: |
+            mobile/BUILD_ANDROID_REPORT.txt
+            mobile/NOVA_ANDROID_OUTPUT/**
+          if-no-files-found: warn

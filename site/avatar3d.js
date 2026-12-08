@@ -104,7 +104,7 @@
     particleGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
     const particles=new THREE.Points(particleGeo,new THREE.PointsMaterial({color:cyan,size:.018,transparent:true,opacity:.68}));
     rig.add(particles);
-    let targetX=0,targetY=0,lookX=0,lookY=0,state='idle',frame=0,raf=0;
+    let targetX=0,targetY=0,lookX=0,lookY=0,state='idle',frame=0,raf=0,running=false,contextLost=false;
     const onMove=e=>{
       const rect=root.getBoundingClientRect();
       targetY=((e.clientX-rect.left)/rect.width-.5)*.5;
@@ -120,6 +120,7 @@
     if(observer)observer.observe(root);else window.addEventListener('resize',resize);
     resize();
     function animate(){
+      if(!running)return;
       raf=requestAnimationFrame(animate);frame+=.012;
       lookX+=(targetX-lookX)*.045;lookY+=(targetY-lookY)*.045;
       head.rotation.x=lookX+Math.sin(frame*.7)*.018;
@@ -132,9 +133,31 @@
       eyes.forEach((eye,i)=>{eye.position.x=(i===0?-.29:.29)+lookY*.12;eye.position.y=.14+lookX*.1});
       renderer.render(scene,camera);
     }
+    const startAnimation=()=>{
+      if(running||reduced||document.hidden||contextLost)return;
+      running=true;
+      animate();
+    };
+    const stopAnimation=()=>{
+      running=false;
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;
+    };
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)stopAnimation();
+      else startAnimation();
+    });
+    root.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();
+      contextLost=true;
+      stopAnimation();
+      root.classList.remove('nova-3d-ready');
+      canvas.remove();
+      root.dataset.avatar='fallback';
+    });
     root.classList.add('nova-3d-ready');
     root.dataset.avatar='3d';
-    if(!reduced)animate();else renderer.render(scene,camera);
+    if(!reduced)startAnimation();else renderer.render(scene,camera);
     window.addEventListener('nova:avatar-state',e=>{
       const next=e.detail&&e.detail.state;
       if(['idle','thinking','speaking','happy'].includes(next)){

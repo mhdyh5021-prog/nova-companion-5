@@ -122,11 +122,11 @@ class NovaController extends ChangeNotifier {
         throw const AiGatewayException('برای این سرویس باید کلید API وارد کنی.');
       }
     } else {
-      validateOllamaBaseUrl(ollamaBaseUrl);
+      AiGateway.validateOllamaBaseUrl(ollamaBaseUrl);
       if (model.trim().isEmpty) throw const AiGatewayException('مدل Ollama را وارد کن.');
     }
     if (localFallback && provider != AiProvider.ollama) {
-      validateOllamaBaseUrl(ollamaBaseUrl);
+      AiGateway.validateOllamaBaseUrl(ollamaBaseUrl);
       if (!isValidModelName(ollamaModel)) {
         throw const AiGatewayException('برای جایگزینی محلی، URL امن و نام مدل معتبر Ollama لازم است.');
       }

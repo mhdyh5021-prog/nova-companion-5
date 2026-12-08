@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app/nova_controller.dart';
+import '../../models/ai_provider.dart';
 import '../theme.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/nova_orb.dart';

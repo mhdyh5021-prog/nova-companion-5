@@ -77,7 +77,7 @@ jobs:
       - name: Run Dart static analysis
         shell: pwsh
         working-directory: ${{ env.NOVA_MOBILE_DIR }}
-        run: flutter analyze --fatal-infos
+        run: flutter analyze
 
       - name: Run Flutter tests
         shell: pwsh

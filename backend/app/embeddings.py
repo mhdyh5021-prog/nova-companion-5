@@ -84,7 +84,7 @@ def _provider_config() -> tuple[str, str, str, str, float, int]:
         else "http://127.0.0.1:8001/v1"
     )
     default_model = (
-        "bge-m3"
+        "embeddinggemma-2:270m"
         if provider == "ollama"
         else "nvidia/llama-nemotron-embed-1b-v2"
     )
@@ -182,7 +182,17 @@ async def create_embeddings(
 
     if provider == "ollama":
         endpoint = f"{base_url}/api/embed"
-        body = {"model": model, "input": texts, "truncate": True}
+        ollama_inputs = texts
+        if model.startswith("embeddinggemma-2"):
+            if input_type == "query":
+                ollama_inputs = [
+                    f"task: question answering | query: {text}" for text in texts
+                ]
+            else:
+                ollama_inputs = [
+                    f"title: none | text: {text}" for text in texts
+                ]
+        body = {"model": model, "input": ollama_inputs, "truncate": True}
     else:
         endpoint = f"{base_url}/embeddings"
         body = {

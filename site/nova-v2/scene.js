@@ -270,7 +270,17 @@ if (canvas && host) {
           }
         });
       };
-      window.addEventListener('pagehide', cleanup, { once: true, signal: listeners.signal });
+      window.addEventListener('pageshow', () => {
+        if (!disposed) {
+          resize();
+          start();
+        }
+      }, { signal: listeners.signal });
+
+      window.addEventListener('pagehide', (event) => {
+        stop();
+        if (!event.persisted) cleanup();
+      }, { signal: listeners.signal });
 
       canvas.hidden = false;
       host.dataset.sceneState = 'ready';

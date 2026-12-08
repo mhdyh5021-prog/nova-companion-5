@@ -1,70 +1,114 @@
-name: NOVA Source Import and Audit Preparation
+name: NOVA Android Source Archive Audit (read-only)
 
 on:
   push:
     paths:
       - 'Nova_Companion_5.0_Android_Source.zip'
+      - 'mobile/**'
       - '.github/workflows/nova-source-import.yml'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: nova-source-import
-  cancel-in-progress: false
+  group: nova-android-source-audit-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  import-source:
+  source-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          persist-credentials: true
 
-      - name: Extract and validate Flutter source
+      - name: Validate source archive and canonical mobile project
         shell: bash
         run: |
           set -euo pipefail
           archive="$GITHUB_WORKSPACE/Nova_Companion_5.0_Android_Source.zip"
           test -f "$archive"
-          mkdir -p "$RUNNER_TEMP/nova-source"
-          unzip -q "$archive" -d "$RUNNER_TEMP/nova-source"
-          pubspec="$(find "$RUNNER_TEMP/nova-source" -type f -name pubspec.yaml -printf '%h\n' | awk -F/ '$NF == "mobile" {print; exit}')"
-          if [ -z "$pubspec" ]; then
-            echo "Could not locate mobile/pubspec.yaml inside source archive."
+          test -f "$GITHUB_WORKSPACE/mobile/pubspec.yaml"
+          unzip -tq "$archive"
+          extract="$RUNNER_TEMP/nova-source-archive"
+          mkdir -p "$extract"
+          unzip -q "$archive" -d "$extract"
+          mapfile -t pubspecs < <(find "$extract" -type f -path '*/mobile/pubspec.yaml' -print)
+          if [ "${#pubspecs[@]}" -ne 1 ]; then
+            echo "Expected exactly one mobile/pubspec.yaml in archive; found ${#pubspecs[@]}" >&2
             exit 1
           fi
-          echo "NOVA_SOURCE_ROOT=$pubspec" >> "$GITHUB_ENV"
-          echo "Validated Flutter project: $pubspec"
+          echo "NOVA_ARCHIVE_MOBILE_ROOT=$(dirname "${pubspecs[0]}")" >> "$GITHUB_ENV"
 
-      - name: Mirror source into repository mobile directory
+      - name: Compare archive and canonical source without modifying files
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p mobile
-          rsync -a --delete \
-            --exclude='.dart_tool/' \
-            --exclude='build/' \
-            --exclude='.git/' \
-            --exclude='.idea/' \
-            --exclude='.gradle/' \
-            "$NOVA_SOURCE_ROOT/" mobile/
-          test -f mobile/pubspec.yaml
-          echo "Source file count: $(find mobile -type f | wc -l)"
+          python - <<'PY'
+          import hashlib, os
+          from pathlib import Path
 
-      - name: Commit imported source
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A mobile
-          if git diff --cached --quiet; then
-            echo "No source changes to import."
-            exit 0
-          fi
-          git commit -m "Import NOVA Flutter source for maintainable auditing"
-          git push
+          archive_root = Path(os.environ["NOVA_ARCHIVE_MOBILE_ROOT"])
+          canonical_root = Path("mobile")
+          ignored = {".dart_tool", "build", ".git", ".idea", ".gradle", ".pub-cache"}
+
+          def hashes(root):
+              result = {}
+              for path in root.rglob("*"):
+                  if not path.is_file():
+                      continue
+                  rel = path.relative_to(root)
+                  if any(part in ignored for part in rel.parts):
+                      continue
+                  result[rel.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+              return result
+
+          archived = hashes(archive_root)
+          canonical = hashes(canonical_root)
+          only_archive = sorted(set(archived) - set(canonical))
+          only_canonical = sorted(set(canonical) - set(archived))
+          changed = sorted(name for name in set(archived) & set(canonical)
+                           if archived[name] != canonical[name])
+
+          report = [
+              "# NOVA Android source archive audit",
+              f"- Archive files: {len(archived)}",
+              f"- Canonical mobile/ files: {len(canonical)}",
+              f"- Only in archive: {len(only_archive)}",
+              f"- Only in mobile/: {len(only_canonical)}",
+              f"- Different contents: {len(changed)}",
+              "",
+          ]
+          for title, items in [
+              ("Only in archive", only_archive),
+              ("Only in mobile/", only_canonical),
+              ("Different contents", changed),
+          ]:
+              report.append(f"## {title}")
+              report.extend(f"- {name}" for name in items)
+              if not items:
+                  report.append("- None")
+              report.append("")
+
+          text = "\n".join(report)
+          Path("source-parity-report.md").write_text(text, encoding="utf-8")
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as stream:
+                  stream.write(text + "\n")
+          print(text)
+          if only_archive or only_canonical or changed:
+              print("WARNING: archive differs from mobile/. No source files were copied, deleted, or overwritten.")
+          else:
+              print("PASS: archive and canonical source match exactly. This audit is read-only.")
+          PY
+
+      - name: Upload source audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nova_Android_Source_Audit
+          path: source-parity-report.md
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,4 +1,5 @@
 name: Nova Companion Android APK
+run-name: Nova Android ARM64 Debug (${{ github.ref_name }})
 
 on:
   workflow_dispatch:
@@ -55,6 +56,16 @@ jobs:
           flutter-version: '3.50.1'
           channel: stable
           cache: true
+
+      - name: Verify Flutter and Dart toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          flutter --version
+          dart --version
+          if (-not (Test-Path 'pubspec.yaml')) {
+            throw 'Canonical Flutter project is missing pubspec.yaml.'
+          }
 
       - name: Accept Android SDK licenses
         shell: bash

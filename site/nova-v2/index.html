@@ -12,6 +12,13 @@
   <title>NOVA — Beyond a Companion</title>
 </head>
 <body>
+  <div class="world-stage" id="worldStage" data-scene-state="fallback" aria-hidden="true">
+    <div class="world-fallback"><div class="world-fallback-orb">
+      <span class="world-fallback-ring world-ring-a"></span><span class="world-fallback-ring world-ring-b"></span><span class="world-fallback-ring world-ring-c"></span>
+      <i class="world-fallback-point point-a"></i><i class="world-fallback-point point-b"></i><i class="world-fallback-point point-c"></i>
+    </div><span class="world-fallback-grid"></span></div>
+    <canvas id="novaScene" aria-hidden="true"></canvas>
+  </div>
   <a class="skip-link" href="#main-content">پرش به محتوای اصلی</a>
   <div class="grain" aria-hidden="true"></div>
   <div class="read-progress" aria-hidden="true"><span id="readProgress"></span></div>
@@ -25,7 +32,7 @@
   </header>
 
   <main id="main-content" tabindex="-1">
-    <section class="hero" id="home">
+    <section class="hero" id="home" data-world-stop="home">
       <div class="hero-orbit-label label-a">NOVA CORE / 001</div>
       <div class="hero-orbit-label label-b">INTELLIGENCE IN MOTION</div>
       <div class="hero-copy">
@@ -38,22 +45,14 @@
         </div>
         <div class="hero-footnote"><span><b></b> HYBRID · LOCAL + CLOUD</span><span>BUILT TO EVOLVE</span></div>
       </div>
-      <div class="scene-wrap" data-scene-state="fallback">
-        <div class="scene-fallback" aria-hidden="true">
-          <div class="scene-fallback-core">
-            <span class="scene-fallback-ring ring-a"></span>
-            <span class="scene-fallback-ring ring-b"></span>
-            <span class="scene-fallback-ring ring-c"></span>
-            <i class="scene-fallback-node node-a"></i><i class="scene-fallback-node node-b"></i><i class="scene-fallback-node node-c"></i>
-          </div>
-        </div>
-        <canvas id="novaScene" role="img" aria-label="هسته سه‌بعدی تعاملی نوا">هستهٔ سه‌بعدی نُوا؛ نمایی تزئینی از فضای دیجیتال نُوا.</canvas>
-        <div class="scene-caption"><span class="scene-dot"></span><span>NOVA / NEURAL CORE</span><small>PROCEDURAL 3D EXPERIENCE</small></div>
+      <div class="scene-wrap" aria-hidden="true">
+        <div class="scene-caption"><span class="scene-dot"></span><span>NOVA / IMMERSIVE WORLD</span><small>REAL-TIME 3D ENVIRONMENT</small></div>
+        <div class="scene-depth-label">SCROLL · MOVE THROUGH THE NOVA UNIVERSE</div>
       </div>
       <div class="hero-bottom"><span>SCROLL TO EXPLORE</span><span>01 — 05</span></div>
     </section>
 
-    <section class="manifesto section-wrap" id="vision">
+    <section class="manifesto section-wrap" id="vision" data-world-stop="vision">
       <div class="section-kicker">01 / THE IDEA</div>
       <div class="manifesto-body">
         <h2>یک هسته.<br><span>چند جهان برای ساختن.</span></h2>
@@ -62,7 +61,7 @@
       <div class="manifesto-aside"><span>THINK</span><b>→</b><span>CREATE</span><b>→</b><span>EVOLVE</span></div>
     </section>
 
-    <section class="systems section-wrap" id="systems">
+    <section class="systems section-wrap" id="systems" data-world-stop="systems">
       <div class="section-head">
         <div><div class="section-kicker">02 / THE SYSTEMS</div><h2>اکوسیستم نُوا</h2></div>
         <p>ماژول‌ها مستقل طراحی می‌شوند، اما از یک هسته و قرارداد مشترک استفاده می‌کنند.</p>
@@ -101,7 +100,7 @@
       </div>
     </section>
 
-    <section class="factory" id="factory">
+    <section class="factory" id="factory" data-world-stop="factory">
       <div class="factory-intro">
         <div class="section-kicker">03 / NOVA AI FACTORY</div>
         <h2>از داده تا<br><em>مدل اختصاصی.</em></h2>
@@ -119,7 +118,7 @@
       </div>
     </section>
 
-    <section class="architecture section-wrap" id="architecture">
+    <section class="architecture section-wrap" id="architecture" data-world-stop="architecture">
       <div class="section-head">
         <div><div class="section-kicker">04 / SYSTEM ARCHITECTURE</div><h2>یک هسته؛ چند مسیر اجرا</h2></div>
         <p>معماری ماژولار و ارائه‌دهنده‌-مستقل؛ برای توسعهٔ تدریجی بدون قفل‌شدن به یک مدل یا سرویس.</p>
@@ -146,7 +145,7 @@
       </div>
     </section>
 
-    <section class="platforms section-wrap">
+    <section class="platforms section-wrap" id="platforms" data-world-stop="platforms">
       <div class="section-head"><div><div class="section-kicker">05 / ONE ECOSYSTEM</div><h2>سه بستر؛ یک هویت</h2></div><p>تجربهٔ هماهنگ، با پیاده‌سازی متناسب با محدودیت‌های هر پلتفرم.</p></div>
       <div class="platform-grid">
         <article><span>01 / WEB</span><h3>Web Experience</h3><p>وب‌سایت معرفی و Workspace برای ابزارهای شخصی، مرور وضعیت پروژه و دسترسی به قابلیت‌های فعال.</p><a href="../index.html">بازکردن نسخهٔ فعلی وب ↗</a><label class="tag partial">PARTIALLY COMPLETE</label></article>
@@ -155,7 +154,7 @@
       </div>
     </section>
 
-    <section class="privacy">
+    <section class="privacy" id="privacy" data-world-stop="privacy">
       <div class="section-kicker">06 / TRUST BY DESIGN</div>
       <h2>هوشمندتر؛ <em>بدون از دست‌دادن کنترل.</em></h2>
       <div class="privacy-grid">
@@ -166,7 +165,7 @@
       </div>
     </section>
 
-    <section class="status-section section-wrap" id="status">
+    <section class="status-section section-wrap" id="status" data-world-stop="status">
       <div class="section-head"><div><div class="section-kicker">07 / HONEST PROGRESS</div><h2>وضعیت واقعی ساخت</h2></div><p>وجود طراحی برای یک ماژول به معنی فعال‌بودن Backend آن نیست. وضعیت‌ها از سورس و گزارش‌های فعلی استخراج شده‌اند.</p></div>
       <div class="status-list">
         <div><label class="tag partial">PARTIALLY COMPLETE</label><b>وب‌سایت و Workspace</b><small>صفحهٔ وب، تجربهٔ سه‌بعدی و ابزارهای محلی موجود</small></div>
@@ -178,7 +177,7 @@
       </div>
     </section>
 
-    <section class="closing">
+    <section class="closing" id="closing" data-world-stop="closing">
       <div class="closing-orb" aria-hidden="true"></div>
       <p class="section-kicker">NOVA × MOOTIFLAME</p>
       <h2>ایده‌ای که<br><em>به جهان تبدیل می‌شود.</em></h2>

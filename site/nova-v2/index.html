@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09070f">
+  <meta name="description" content="NOVA Companion؛ اکوسیستم هوش مصنوعی شخصی برای گفتگو، حافظه، توسعه نرم‌افزار، ساخت مدل و اجرای هوشمند چندسکویی.">
+  <link rel="icon" href="../nova-icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>NOVA — Beyond a Companion</title>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="read-progress" aria-hidden="true"><span id="readProgress"></span></div>
+  <header class="topbar">
+    <a class="wordmark" href="#home" aria-label="NOVA home"><span class="mark">N</span><span class="wordmark-copy"><b>NOVA</b><small>PERSONAL AI ECOSYSTEM</small></span></a>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-label="باز کردن منو">☰</button>
+    <nav class="navigation" id="navigation">
+      <a href="#vision">چشم‌انداز</a><a href="#systems">سیستم‌ها</a><a href="#factory">کارخانه هوش مصنوعی</a><a href="#architecture">معماری</a><a href="#status">وضعیت ساخت</a>
+    </nav>
+    <a class="top-cta" href="../index.html">ورود به Workspace <span>↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-orbit-label label-a">NOVA CORE / 001</div>
+      <div class="hero-orbit-label label-b">INTELLIGENCE IN MOTION</div>
+      <div class="hero-copy">
+        <p class="eyebrow"><i></i> A PERSONAL INTELLIGENCE ECOSYSTEM</p>
+        <h1>فراتر از یک<br><em>همراه هوشمند.</em></h1>
+        <p class="hero-lead">نُوا یک چت‌بات تنها نیست. یک اکوسیستم در حال ساخت است برای گفتگو، حافظه، خلق ابزار، توسعه نرم‌افزار و ساخت و مدیریت مدل‌های هوش مصنوعی.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#systems">جهان نُوا را کشف کن <span>↓</span></a>
+          <a class="button button-quiet" href="../index.html">رفتن به فضای فعلی نُوا <span>↗</span></a>
+        </div>
+        <div class="hero-footnote"><span><b></b> HYBRID · LOCAL + CLOUD</span><span>BUILT TO EVOLVE</span></div>
+      </div>
+      <div class="scene-wrap">
+        <canvas id="novaScene" aria-label="هسته سه‌بعدی تعاملی نوا"></canvas>
+        <div class="scene-caption"><span class="scene-dot"></span><span>NOVA / NEURAL CORE</span><small>PROCEDURAL 3D EXPERIENCE</small></div>
+      </div>
+      <div class="hero-bottom"><span>SCROLL TO EXPLORE</span><span>01 — 05</span></div>
+    </section>
+
+    <section class="manifesto section-wrap" id="vision">
+      <div class="section-kicker">01 / THE IDEA</div>
+      <div class="manifesto-body">
+        <h2>یک هسته.<br><span>چند جهان برای ساختن.</span></h2>
+        <p>نُوا قرار است فاصلهٔ میان فکر و اجرا را کمتر کند: از یک مکالمه شروع کند، زمینه را به خاطر بسپارد، ابزار مناسب را انتخاب کند و در نهایت به ساخت یک محصول واقعی کمک کند. اختیار داده‌ها و عملیات حساس همیشه با کاربر است.</p>
+      </div>
+      <div class="manifesto-aside"><span>THINK</span><b>→</b><span>CREATE</span><b>→</b><span>EVOLVE</span></div>
+    </section>
+
+    <section class="systems section-wrap" id="systems">
+      <div class="section-head">
+        <div><div class="section-kicker">02 / THE SYSTEMS</div><h2>اکوسیستم نُوا</h2></div>
+        <p>ماژول‌ها مستقل طراحی می‌شوند، اما از یک هسته و قرارداد مشترک استفاده می‌کنند.</p>
+      </div>
+      <div class="system-grid">
+        <article class="system-card featured">
+          <div class="card-top"><span class="card-number">01</span><span class="symbol">✳</span></div>
+          <h3>Nova AI Core</h3><p>هستهٔ تعامل و هماهنگی درخواست‌ها؛ نگهداری زمینهٔ مکالمه و هدایت کار به سرویس مناسب.</p>
+          <div class="card-meta"><span class="tag partial">PARTIALLY COMPLETE</span><small>CORE LAYER</small></div>
+        </article>
+        <article class="system-card">
+          <div class="card-top"><span class="card-number">02</span><span class="symbol">⇄</span></div>
+          <h3>AI Router</h3><p>انتخاب هوشمند میان مدل محلی، سرویس ابری و مدل‌های اختصاصی بر اساس نوع درخواست، هزینه و منابع.</p>
+          <div class="card-meta"><span class="tag partial">PARTIALLY COMPLETE</span><small>MODEL ROUTING</small></div>
+        </article>
+        <article class="system-card">
+          <div class="card-top"><span class="card-number">03</span><span class="symbol">◉</span></div>
+          <h3>Nova Memory</h3><p>حافظهٔ گفتگو، ترجیحات و حافظهٔ معنایی؛ با امکان مشاهده، ویرایش، حذف و خاموش‌کردن توسط کاربر.</p>
+          <div class="card-meta"><span class="tag planned">NOT IMPLEMENTED</span><small>PERSONAL CONTEXT</small></div>
+        </article>
+        <article class="system-card">
+          <div class="card-top"><span class="card-number">04</span><span class="symbol">⌘</span></div>
+          <h3>Code Intelligence</h3><p>خواندن مخزن، تحلیل خطا، پیشنهاد اصلاح، تولید تست و آماده‌سازی Pull Request در محیط امن.</p>
+          <div class="card-meta"><span class="tag planned">NOT IMPLEMENTED</span><small>DEVELOPER TOOLS</small></div>
+        </article>
+        <article class="system-card">
+          <div class="card-top"><span class="card-number">05</span><span class="symbol">⬡</span></div>
+          <h3>Nova AI Factory</h3><p>ساخت پروژهٔ مدل، آماده‌سازی Dataset، آموزش یا Fine-tuning، ارزیابی، نسخه‌بندی و انتشار.</p>
+          <div class="card-meta"><span class="tag planned">NOT IMPLEMENTED</span><small>MODEL LIFECYCLE</small></div>
+        </article>
+        <article class="system-card">
+          <div class="card-top"><span class="card-number">06</span><span class="symbol">▤</span></div>
+          <h3>Workspace & Tasks</h3><p>فضای کار روزمره برای وظایف، هدف‌ها، یادداشت‌ها، تمرکز و ابزارهای شخصی موجود در نسخهٔ فعلی.</p>
+          <div class="card-meta"><span class="tag partial">PARTIALLY COMPLETE</span><small>PERSONAL WORKSPACE</small></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="factory" id="factory">
+      <div class="factory-intro">
+        <div class="section-kicker">03 / NOVA AI FACTORY</div>
+        <h2>از داده تا<br><em>مدل اختصاصی.</em></h2>
+        <p>کارخانهٔ هوش مصنوعی برای مدیریت چرخهٔ واقعی ساخت مدل طراحی شده است؛ نه دکمه‌ای نمایشی برای «ساخت AI». عملیات سنگین فقط پس از بررسی منابع و تأیید کاربر اجرا می‌شوند.</p>
+        <span class="tag planned">ROADMAP · NOT IMPLEMENTED</span>
+      </div>
+      <div class="factory-flow">
+        <div class="flow-line"></div>
+        <article class="flow-step"><span>A</span><div><b>AI Model Builder</b><p>تعریف پروژه، نوع مدل، نسخه، کاربرد و روش آموزش</p></div><small>01</small></article>
+        <article class="flow-step"><span>B</span><div><b>Dataset Manager</b><p>CSV · JSON · TXT، اعتبارسنجی، پاک‌سازی و مجوز منبع داده</p></div><small>02</small></article>
+        <article class="flow-step"><span>C</span><div><b>Training Engine</b><p>Fine-tuning با LoRA/PEFT، کنترل GPU/CPU و Checkpoint</p></div><small>03</small></article>
+        <article class="flow-step"><span>D</span><div><b>Model Registry</b><p>ثبت نسخه‌ها، مقایسه، غیرفعال‌سازی و بازگشت به نسخهٔ قبل</p></div><small>04</small></article>
+        <article class="flow-step"><span>E</span><div><b>Evaluation Engine</b><p>کیفیت، دقت، سرعت، مصرف منابع و ارزیابی امنیت</p></div><small>05</small></article>
+        <article class="flow-step"><span>F</span><div><b>Deployment Manager</b><p>انتشار API، کنترل دسترسی و اتصال مدل به AI Router</p></div><small>06</small></article>
+      </div>
+    </section>
+
+    <section class="architecture section-wrap" id="architecture">
+      <div class="section-head">
+        <div><div class="section-kicker">04 / SYSTEM ARCHITECTURE</div><h2>یک هسته؛ چند مسیر اجرا</h2></div>
+        <p>معماری ماژولار و ارائه‌دهنده‌-مستقل؛ برای توسعهٔ تدریجی بدون قفل‌شدن به یک مدل یا سرویس.</p>
+      </div>
+      <div class="architecture-board">
+        <div class="arch-node user-node"><small>INPUT</small><b>درخواست کاربر</b><span>متن · پروژه · وظیفه</span></div>
+        <div class="connector"></div>
+        <div class="arch-node core-node"><small>NOVA CORE</small><b>Context & Orchestration</b><span>درک زمینه و هماهنگی ابزارها</span></div>
+        <div class="connector"></div>
+        <div class="arch-node router-node"><small>AI ROUTER</small><b>انتخاب مسیر مناسب</b><span>هزینه · دسترسی · منابع · سیاست</span></div>
+        <div class="branch-lines"><i></i><i></i><i></i></div>
+        <div class="provider-grid">
+          <div class="provider"><span class="provider-icon">☁</span><b>Cloud Providers</b><small>OpenAI · Gemini · Groq · OpenRouter</small></div>
+          <div class="provider"><span class="provider-icon">⌂</span><b>Local Runtime</b><small>Ollama · local models</small></div>
+          <div class="provider"><span class="provider-icon">⬡</span><b>Custom Models</b><small>Nova AI Factory</small></div>
+        </div>
+        <div class="arch-security">SECURE BACKEND · USER CONSENT · AUDITABLE OPERATIONS</div>
+      </div>
+      <div class="stack-row">
+        <div><b>Backend</b><span>Python · FastAPI · Workers</span></div>
+        <div><b>Training</b><span>PyTorch · Transformers · PEFT</span></div>
+        <div><b>Data</b><span>Supabase · PostgreSQL · pgvector</span></div>
+        <div><b>Runtime</b><span>Ollama · Docker · Secure Storage</span></div>
+      </div>
+    </section>
+
+    <section class="platforms section-wrap">
+      <div class="section-head"><div><div class="section-kicker">05 / ONE ECOSYSTEM</div><h2>سه بستر؛ یک هویت</h2></div><p>تجربهٔ هماهنگ، با پیاده‌سازی متناسب با محدودیت‌های هر پلتفرم.</p></div>
+      <div class="platform-grid">
+        <article><span>01 / WEB</span><h3>Web Experience</h3><p>وب‌سایت معرفی و Workspace برای ابزارهای شخصی، مرور وضعیت پروژه و دسترسی به قابلیت‌های فعال.</p><a href="../index.html">بازکردن نسخهٔ فعلی وب ↗</a><label class="tag partial">PARTIALLY COMPLETE</label></article>
+        <article><span>02 / ANDROID</span><h3>Android Application</h3><p>هدف محصول Native با Kotlin و Jetpack Compose است. سورس Flutter موجود، به‌تنهایی نسخهٔ Native نهایی محسوب نمی‌شود.</p><label class="tag partial">PARTIALLY COMPLETE</label></article>
+        <article><span>03 / DESKTOP</span><h3>Desktop Companion</h3><p>نسخهٔ دسکتاپ برای Ollama، کنترل منابع، پروژه‌ها، فایل‌ها و دسترسی به ابزارهای توسعه.</p><label class="tag partial">PARTIALLY COMPLETE</label></article>
+      </div>
+    </section>
+
+    <section class="privacy">
+      <div class="section-kicker">06 / TRUST BY DESIGN</div>
+      <h2>هوشمندتر؛ <em>بدون از دست‌دادن کنترل.</em></h2>
+      <div class="privacy-grid">
+        <article><b>Secretها در Backend</b><p>کلید سرویس‌ها نباید داخل Frontend، فایل عمومی یا اپلیکیشن منتشر شوند.</p></article>
+        <article><b>مالکیت داده و RLS</b><p>هر کاربر فقط به داده‌های خودش دسترسی دارد؛ سیاست‌ها باید واقعاً آزموده شوند.</p></article>
+        <article><b>اجرای کد با اجازه</b><p>کد تولیدشده در محیط ایزوله اجرا می‌شود؛ هیچ عملیات سیستمی بدون تأیید انجام نمی‌شود.</p></article>
+        <article><b>رضایت برای آموزش</b><p>اطلاعات خصوصی برای آموزش مدل عمومی استفاده نمی‌شود مگر با رضایت روشن و مجوز مناسب.</p></article>
+      </div>
+    </section>
+
+    <section class="status-section section-wrap" id="status">
+      <div class="section-head"><div><div class="section-kicker">07 / HONEST PROGRESS</div><h2>وضعیت واقعی ساخت</h2></div><p>وجود طراحی برای یک ماژول به معنی فعال‌بودن Backend آن نیست. وضعیت‌ها از سورس و گزارش‌های فعلی استخراج شده‌اند.</p></div>
+      <div class="status-list">
+        <div><label class="tag partial">PARTIALLY COMPLETE</label><b>وب‌سایت و Workspace</b><small>صفحهٔ وب، تجربهٔ سه‌بعدی و ابزارهای محلی موجود</small></div>
+        <div><label class="tag partial">PARTIALLY COMPLETE</label><b>AI Router</b><small>ماژول مسیریابی و Providerها؛ یکپارچه‌سازی سرویس ابری هنوز در جریان است</small></div>
+        <div><label class="tag planned">NOT IMPLEMENTED</label><b>حافظهٔ ابری و pgvector</b><small>نیازمند پایگاه داده، احراز هویت و سیاست‌های دسترسی</small></div>
+        <div><label class="tag planned">NOT IMPLEMENTED</label><b>Nova AI Factory</b><small>Dataset، Training Worker، Registry، Evaluation و Deployment</small></div>
+        <div><label class="tag verify">NEEDS VERIFICATION</label><b>Supabase و Security Policies</b><small>SQL، RLS و Storage باید روی پروژهٔ واقعی بررسی شوند</small></div>
+        <div><label class="tag partial">PARTIALLY COMPLETE</label><b>Android و Desktop</b><small>سورس‌ها و اجزای اولیه موجود؛ انتشار نهایی و تست دستگاهی تأیید نشده</small></div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="closing-orb" aria-hidden="true"></div>
+      <p class="section-kicker">NOVA × MOOTIFLAME</p>
+      <h2>ایده‌ای که<br><em>به جهان تبدیل می‌شود.</em></h2>
+      <p>نسخهٔ تازه، مسیر توسعه و وضعیت واقعی قابلیت‌ها را یک‌جا ببین.</p>
+      <a class="button button-primary" href="../index.html">ورود به Nova Workspace <span>↗</span></a>
+    </section>
+  </main>
+  <footer class="footer"><a class="wordmark" href="#home"><span class="mark">N</span><span class="wordmark-copy"><b>NOVA</b><small>PERSONAL AI ECOSYSTEM</small></span></a><span>DESIGNED TO EVOLVE · MOOTIFLAME</span><a href="https://github.com/mhdyh5021-prog/nova-companion-5" target="_blank" rel="noopener noreferrer">SOURCE REPOSITORY ↗</a></footer>
+  <script type="module" src="./scene.js"></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

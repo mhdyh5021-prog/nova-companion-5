@@ -356,8 +356,7 @@ if (stage && canvas) {
           const top = element.getBoundingClientRect().top + window.scrollY;
           target.group.position.set(definition.x, -(top / maxScroll) * WORLD_LENGTH, definition.z);
         }
-        scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-        targetY = -scrollProgress * WORLD_LENGTH;
+        updateScrollTarget();
       }
 
       function updateScrollTarget() {

@@ -48,7 +48,8 @@ class NovaExperienceTests(unittest.TestCase):
         self.assertIn('prefers-reduced-motion:reduce', css)
         self.assertIn("prefers-reduced-motion", scene)
         self.assertIn("IntersectionObserver", scene)
-        self.assertIn("data-state='fallback'", scene)
+        self.assertIn("canvas.dataset.state='fallback'", scene)
+        self.assertIn("canvas.dataset.state='reduced'", scene)
 
     def test_truthful_statuses_and_existing_workspace_link(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")

@@ -1,0 +1,70 @@
+name: NOVA Source Import and Audit Preparation
+
+on:
+  push:
+    paths:
+      - 'Nova_Companion_5.0_Android_Source.zip'
+      - '.github/workflows/nova-source-import.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nova-source-import
+  cancel-in-progress: false
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Extract and validate Flutter source
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$GITHUB_WORKSPACE/Nova_Companion_5.0_Android_Source.zip"
+          test -f "$archive"
+          mkdir -p "$RUNNER_TEMP/nova-source"
+          unzip -q "$archive" -d "$RUNNER_TEMP/nova-source"
+          pubspec="$(find "$RUNNER_TEMP/nova-source" -type f -name pubspec.yaml -printf '%h\n' | awk -F/ '$NF == "mobile" {print; exit}')"
+          if [ -z "$pubspec" ]; then
+            echo "Could not locate mobile/pubspec.yaml inside source archive."
+            exit 1
+          fi
+          echo "NOVA_SOURCE_ROOT=$pubspec" >> "$GITHUB_ENV"
+          echo "Validated Flutter project: $pubspec"
+
+      - name: Mirror source into repository mobile directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p mobile
+          rsync -a --delete \
+            --exclude='.dart_tool/' \
+            --exclude='build/' \
+            --exclude='.git/' \
+            --exclude='.idea/' \
+            --exclude='.gradle/' \
+            "$NOVA_SOURCE_ROOT/" mobile/
+          test -f mobile/pubspec.yaml
+          echo "Source file count: $(find mobile -type f | wc -l)"
+
+      - name: Commit imported source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A mobile
+          if git diff --cached --quiet; then
+            echo "No source changes to import."
+            exit 0
+          fi
+          git commit -m "Import NOVA Flutter source for maintainable auditing"
+          git push

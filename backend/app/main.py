@@ -26,7 +26,15 @@ API_TOKEN = os.getenv("NOVA_API_TOKEN", "")
 PROVIDER_BASE_URL = os.getenv("NOVA_PROVIDER_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 PROVIDER_API_KEY = os.getenv("NOVA_PROVIDER_API_KEY", "")
 PROVIDER_MODEL = os.getenv("NOVA_PROVIDER_MODEL", "")
-MAX_PER_MINUTE = max(1, min(int(os.getenv("NOVA_MAX_REQUESTS_PER_MINUTE", "20")), 120))
+def _read_rate_limit() -> int:
+    try:
+        value = int(os.getenv("NOVA_MAX_REQUESTS_PER_MINUTE", "20"))
+    except (TypeError, ValueError):
+        value = 20
+    return max(1, min(value, 120))
+
+
+MAX_PER_MINUTE = _read_rate_limit()
 ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv("NOVA_ALLOWED_ORIGINS", "").split(",")
@@ -48,6 +56,7 @@ app.add_middleware(
 )
 bearer = HTTPBearer(auto_error=False)
 _rate_windows: dict[str, deque[float]] = defaultdict(deque)
+_RATE_LIMIT_MAX_CLIENTS = 10_000
 
 
 class ChatMessage(BaseModel):
@@ -76,8 +85,18 @@ class ChatResponse(BaseModel):
 def provider_url_is_safe(url: str) -> bool:
     """Only allow HTTPS provider endpoints (HTTP localhost for local dev)."""
     parsed = urlparse(url)
-    if parsed.scheme == "https" and parsed.hostname:
-        return True
+    if (
+        parsed.scheme == "https"
+        and parsed.hostname
+        and not parsed.username
+        and not parsed.password
+        and not parsed.query
+        and not parsed.fragment
+    ):
+        try:
+            return parsed.port is None or 1 <= parsed.port <= 65535
+        except ValueError:
+            return False
     return (
         APP_ENV == "development"
         and parsed.scheme == "http"
@@ -112,6 +131,15 @@ def enforce_rate_limit(request: Request) -> None:
     # Use the direct peer address. Do not trust arbitrary X-Forwarded-For headers.
     client = request.client.host if request.client else "unknown"
     now = time.monotonic()
+    if client not in _rate_windows and len(_rate_windows) >= _RATE_LIMIT_MAX_CLIENTS:
+        expired = [
+            key for key, values in _rate_windows.items()
+            if not values or now - values[-1] >= 60
+        ]
+        for key in expired:
+            _rate_windows.pop(key, None)
+        if len(_rate_windows) >= _RATE_LIMIT_MAX_CLIENTS:
+            raise HTTPException(status_code=429, detail="Rate limit capacity reached")
     window = _rate_windows[client]
     while window and now - window[0] >= 60:
         window.popleft()
@@ -144,14 +172,28 @@ async def chat(
     }
     headers = {"Authorization": f"Bearer {PROVIDER_API_KEY}"}
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(35.0, connect=8.0)) as client:
-            response = await client.post(
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(35.0, connect=8.0),
+            follow_redirects=False,
+        ) as client:
+            async with client.stream(
+                "POST",
                 f"{PROVIDER_BASE_URL}/chat/completions",
                 json=body,
                 headers=headers,
-            )
-            response.raise_for_status()
-            data = response.json()
+            ) as response:
+                response.raise_for_status()
+                chunks = bytearray()
+                async for chunk in response.aiter_bytes():
+                    chunks.extend(chunk)
+                    if len(chunks) > 1_000_000:
+                        raise HTTPException(status_code=502, detail="AI provider response is too large")
+                data = httpx.Response(
+                    status_code=response.status_code,
+                    headers=response.headers,
+                    content=bytes(chunks),
+                    request=response.request,
+                ).json()
         reply = data["choices"][0]["message"]["content"]
         if not isinstance(reply, str) or not reply.strip():
             raise ValueError("Provider returned an empty response")

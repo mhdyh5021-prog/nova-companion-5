@@ -84,24 +84,25 @@ class ChatResponse(BaseModel):
 
 def provider_url_is_safe(url: str) -> bool:
     """Only allow HTTPS provider endpoints (HTTP localhost for local dev)."""
-    parsed = urlparse(url)
-    if (
-        parsed.scheme == "https"
-        and parsed.hostname
-        and not parsed.username
-        and not parsed.password
-        and not parsed.query
-        and not parsed.fragment
-    ):
-        try:
+    try:
+        parsed = urlparse(url)
+        if (
+            parsed.scheme == "https"
+            and parsed.hostname
+            and not parsed.username
+            and not parsed.password
+            and not parsed.query
+            and not parsed.fragment
+        ):
             return parsed.port is None or 1 <= parsed.port <= 65535
-        except ValueError:
-            return False
-    return (
-        APP_ENV == "development"
-        and parsed.scheme == "http"
-        and parsed.hostname in {"127.0.0.1", "localhost"}
-    )
+        return (
+            APP_ENV == "development"
+            and parsed.scheme == "http"
+            and parsed.hostname in {"127.0.0.1", "localhost"}
+            and parsed.port is not None
+        )
+    except (TypeError, ValueError):
+        return False
 
 
 def require_config() -> None:

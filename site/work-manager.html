@@ -21,7 +21,7 @@
 <div class="card">ساعات برنامه‌ریزی‌شده ماه<div class="v" id="hours">—</div></div>
 <div class="card">روزهای کاری باقی‌مانده<div class="v" id="left">—</div></div>
 <div class="card">شیفت بعدی<div class="v" id="next">—</div><div id="timer" class="muted"></div></div>
-<div class="card">حقوق تخمینی<div class="v" id="pay">—</div></div>
+<div class="card">برآورد حقوق<div class="v" id="pay">—</div><label>حقوق پایه ماهانه (تومان)<input id="salary" type="number" min="0" max="1000000000000" step="1000000" inputmode="numeric" placeholder="مبلغ را وارد کن"></label><div class="muted">برآورد بر اساس ساعت‌های ثبت‌شده در ماه جاری</div></div>
 </div>
 <section class="card"><h2>تقویم ماه جاری</h2><div id="month" class="muted"></div><div class="days" id="calendar" aria-label="تقویم شیفت‌ها"></div></section>
 <section class="card"><h2>الگوی شیفت هفتگی</h2><div class="tablewrap"><table><tbody id="week"></tbody></table></div></section>
@@ -40,16 +40,19 @@ const names=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه',
 const shifts={0:['12:00','16:30'],1:['10:00','22:00'],2:['10:00','15:00'],3:['16:00','22:00'],4:['12:00','16:30'],5:null,6:['10:00','22:00']};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const validTime=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+'T00:00:00'));
+const validDate=v=>{if(typeof v!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00');return !Number.isNaN(d.getTime())&&iso(d)===v};
 const duration=s=>{if(!s)return 0;const [ah,am]=s[0].split(':').map(Number),[bh,bm]=s[1].split(':').map(Number);return (bh*60+bm-ah*60-am)/60};
 function loadRecords(){
  try{
   const raw=JSON.parse(localStorage.getItem('nova_work_records')||'[]');
   if(!Array.isArray(raw))return [];
-  return raw.filter(r=>r&&validDate(r.d)&&validTime(r.i)&&validTime(r.o)&&Number.isFinite(r.h)&&r.h>=0&&r.h<=24).slice(-500);
+  return raw.filter(r=>r&&validDate(r.d)&&validTime(r.i)&&validTime(r.o)&&r.i!==r.o).slice(-500).map(r=>({...r,h:Number(duration([r.i,r.o]).toFixed(2))})).filter(r=>r.h>0&&r.h<=24);
  }catch{return []}
 }
 let records=loadRecords();
+let monthlySalary=0;
+try{const saved=Number(localStorage.getItem('nova_work_monthly_salary'));if(Number.isFinite(saved)&&saved>=0&&saved<=1_000_000_000_000)monthlySalary=saved}catch{}
+$('salary').value=monthlySalary||'';
 function cell(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=String(text);if(cls)el.className=cls;return el}
 function addRow(parent,values){const tr=document.createElement('tr');values.forEach(v=>tr.append(cell('td',v)));parent.append(tr)}
 function render(){
@@ -58,7 +61,7 @@ function render(){
  for(let d=1;d<=last;d++){const sh=shifts[new Date(year,month,d).getDay()];monthlyHours+=duration(sh);if(d>=now.getDate()&&sh)remaining++}
  $('hours').textContent=fa(monthlyHours)+' ساعت';
  $('left').textContent=fa(remaining)+' روز';
- $('pay').textContent=fa(Math.round(45000000*monthlyHours/(last*12)))+' تومان';
+ const monthKey=year+'-'+String(month+1).padStart(2,'0');const loggedHours=records.filter(r=>r.d.startsWith(monthKey)).reduce((sum,r)=>sum+r.h,0);$('pay').textContent=monthlyHours&&monthlySalary?fa(Math.round(monthlySalary*Math.min(1.5,loggedHours/monthlyHours)))+' تومان':'—';
  $('month').textContent=new Intl.DateTimeFormat('fa-IR',{month:'long',year:'numeric'}).format(now);
  const week=$('week');week.replaceChildren();const header=document.createElement('tr');['روز','ساعت','مدت'].forEach(x=>header.append(cell('th',x)));week.append(header);
  [6,0,1,2,3,4,5].forEach(i=>{const sh=shifts[i];addRow(week,[names[i],sh?sh.join(' تا '):'تعطیل',sh?fa(duration(sh))+' ساعت':'—'])});
@@ -88,12 +91,19 @@ function render(){
 }
 function persist(){try{localStorage.setItem('nova_work_records',JSON.stringify(records))}catch{$('timer').textContent='فضای ذخیره‌سازی در دسترس نیست؛ رکورد در این نشست باقی می‌ماند.'}}
 $('date').value=iso(new Date());
+$('salary').addEventListener('change',()=>{
+ const value=Number($('salary').value);
+ if(!Number.isFinite(value)||value<0||value>1_000_000_000_000){$('salary').value=monthlySalary||'';alert('مبلغ حقوق پایه معتبر نیست.');return}
+ monthlySalary=value;
+ try{localStorage.setItem('nova_work_monthly_salary',String(monthlySalary))}catch{$('timer').textContent='ذخیره مبلغ حقوق در مرورگر ناموفق بود.'}
+ render();
+});
 $('save').addEventListener('click',()=>{
  const d=$('date').value,i=$('inn').value,o=$('out').value;
  if(!validDate(d)||!validTime(i)||!validTime(o)){alert('تاریخ، ساعت ورود و خروج معتبر را وارد کن.');return}
  const [ih,im]=i.split(':').map(Number),[oh,om]=o.split(':').map(Number);
  let hours=(oh*60+om-ih*60-im)/60;if(hours<0)hours+=24;
- if(hours<=0||hours>24){alert('مدت کارکرد معتبر نیست.');return}
+ if(i===o||hours<=0||hours>24){alert('ساعت خروج باید با ساعت ورود متفاوت باشد.');return}
  records=records.filter(r=>r.d!==d);records.push({d,i,o,h:Number(hours.toFixed(2))});records=records.slice(-500);persist();render();
 });
 render();setInterval(render,60000);

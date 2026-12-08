@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "NOVA — Personal AI Ecosystem",
+  "short_name": "NOVA",
+  "description": "اکوسیستم هوش مصنوعی شخصی نُوا",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09070f",
+  "theme_color": "#09070f",
+  "icons": [{"src":"../nova-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

@@ -64,14 +64,15 @@ class NovaExperienceTests(unittest.TestCase):
         self.assertIn('class="skip-link"', html)
         self.assertIn('aria-controls="navigation"', html)
         self.assertIn('id="main-content"', html)
-        self.assertIn('class="scene-fallback"', html)
-        self.assertIn('.scene-wrap[data-scene-state="ready"] .scene-fallback', css)
+        self.assertIn('class="world-fallback"', html)
+        self.assertIn('.world-stage[data-scene-state="ready"] .world-fallback', css)
         self.assertIn(':focus-visible', css)
 
     def test_scene_has_adaptive_quality_and_safe_lifecycle(self):
         scene = (ROOT / "scene.js").read_text(encoding="utf-8")
-        for token in ("particleCount = compact ? 260 : 560", "pixelRatioCap = compact ? 1.15 : 1.4",
-                      "clock.getDelta()", "webglcontextlost", "AbortController", "event.persisted", "canvas.hidden = true"):
+        for token in ("particleCount = compact ? 360 : 1050", "pixelRatioCap = compact ? 1.15 : 1.5",
+                      "clock.getDelta()", "webglcontextlost", "AbortController", "event.persisted",
+                      "IntersectionObserver", "canvas.hidden = true"):
             self.assertIn(token, scene)
 
 

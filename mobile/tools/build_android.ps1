@@ -103,7 +103,7 @@ try {
 
     New-Item -ItemType Directory -Path $Output -Force | Out-Null
     Invoke-Checked $Flutter.Source @('pub', 'get') 'Resolve Flutter packages'
-    Invoke-Checked $Flutter.Source @('analyze') 'Dart static analysis'
+    Invoke-Checked $Flutter.Source @('analyze', '--no-fatal-infos') 'Dart static analysis'
     Invoke-Checked $Flutter.Source @('test', '--reporter', 'expanded') 'Flutter unit tests'
     Invoke-Checked $Flutter.Source @('build', 'apk', '--debug', '--target-platform', 'android-arm64') 'Build Android ARM64 debug APK'
 

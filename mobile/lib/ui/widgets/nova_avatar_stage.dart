@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
@@ -93,7 +94,7 @@ class _SpatialAvatarPainter extends CustomPainter {
           NovaTheme.purple.withValues(alpha: .28),
           NovaTheme.violet.withValues(alpha: .12),
           Colors.transparent,
-        ]).createShader(const Rect.fromCircle(center: Offset(56, 54), radius: 52)),
+        ]).createShader(Rect.fromCircle(center: const Offset(56, 54), radius: 52)),
     );
     for (var i = 0; i < 12; i++) {
       final a = progress * math.pi * 2 + i * math.pi / 6;

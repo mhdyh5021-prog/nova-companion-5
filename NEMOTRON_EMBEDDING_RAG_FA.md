@@ -1,104 +1,98 @@
-# اتصال Nemotron Embedding به NOVA 5.0
+# اتصال Embedding به NOVA 5.0
 
-## تصمیم سخت‌افزاری و محدودیت سیستم فعلی
+## انتخاب مناسب برای سیستم فعلی
 
-سیستم فعلی هدف پروژه Windows 10 + RTX 3060 Ti 8GB است. دو جدول رسمی NVIDIA باید جداگانه تفسیر شوند:
+سیستم هدف Windows 10 Pro build 19045 و NVIDIA RTX 3060 Ti با 8GB VRAM و درایور 617.42 است.
 
-- جدول مدل `nvidia/llama-nemotron-embed-1b-v2`، Compute Capability برابر 8.6 را با FP16 در ردهٔ optimized فهرست می‌کند؛ برای پیکربندی fallback نیز حدود 3.6 GiB حافظه GPU و 9 GB فضای دیسک درج شده است.
-- اما راهنمای رسمی **NVIDIA NIM on WSL2** فقط Windows 11 build 23H2 یا جدیدتر و کارت‌های GeForce RTX سری 40 و 50 را در پیش‌نیازهای خود ذکر می‌کند.
+- برای این سیستم، راهکار پیشنهادی Ollama بومی ویندوز + BGE-M3 است؛ نیازی به WSL2 یا Docker نیست.
+- مستندات رسمی Ollama از Windows 10 22H2 یا جدیدتر و کارت NVIDIA با درایور سازگار پشتیبانی می‌کند.
+- مدل bge-m3 در کتابخانهٔ Ollama حدود 1.2 GB است، بیش از 100 زبان را پشتیبانی می‌کند و context window آن 8192 توکن است.
+- NVIDIA NIM روی WSL2 را برای این سیستم نصب نمی‌کنیم: پیش‌نیازهای رسمی آن Windows 11 23H2+ و GeForce RTX 40/50 را ذکر می‌کنند. سازگاری Compute Capability به‌تنهایی مجوز پشتیبانی رسمی NIM نیست.
 
-بنابراین سازگاری kernel مدل با CC 8.6 به معنی پشتیبانی رسمی NIM روی Windows 10 + RTX 3060 Ti نیست. روی سیستم فعلی کاربر، نصب NIM از مسیر WSL2 رسماً پشتیبانی نمی‌شود و نباید با این راهنما اجرا شود. تا وقتی سیستم‌عامل/سخت‌افزار به ترکیب پشتیبانی‌شده تغییر نکند یا NVIDIA پشتیبانی تازه‌ای اعلام نکند، NIM را به‌عنوان راهکار نصب محلی پیشنهاد نمی‌کنیم.
+## معماری این شاخه
 
-برای محیط فعلی Windows 10، گزینهٔ اجرایی ساده‌تر استفاده از مدل embedding محلی از طریق Ollama است. کاتالوگ رسمی Ollama، مدل `bge-m3` را به‌عنوان مدل embedding چندزبانه با پشتیبانی بیش از 100 زبان و پنجرهٔ متنی 8192 توکن ارائه می‌کند. اندازهٔ دانلود فعلی در کتابخانهٔ Ollama حدود 1.2 GB درج شده است. این یک مسیر جایگزین است، نه همان مدل Nemotron.
+~~~text
+NOVA local backend
+       |
+       | authenticated POST /v1/embeddings
+       v
+FastAPI embedding adapter
+       |
+       | loopback only
+       v
+Ollama: http://127.0.0.1:11434/api/embed
+       |
+       v
+BGE-M3 multilingual dense vectors
+~~~
 
-## معماری پیاده‌سازی‌شده در این شاخه
+ماژول backend/app/embeddings.py دو provider دارد:
+- ollama: مسیر بومی ویندوز، POST /api/embed، مدل پیش‌فرض bge-m3.
+- nim: مسیر NVIDIA NIM با قرارداد OpenAI-compatible، فقط برای میزبان پشتیبانی‌شده.
 
-## معماری پیاده‌سازی‌شده در این شاخه
+انتخاب provider، URL و نام مدل فقط از متغیرهای محیطی بک‌اند خوانده می‌شود. کاربر نمی‌تواند مقصد شبکه یا مدل را در بدنهٔ درخواست تغییر دهد. Ollama با HTTP فقط روی loopback پذیرفته می‌شود. redirect HTTP دنبال نمی‌شود.
 
-```text
-NOVA Desktop / Web / Android
-        |
-        | HTTPS + NOVA_API_TOKEN
-        v
-FastAPI: POST /v1/embeddings
-        |
-        | model / key فقط از Environment
-        v
-NVIDIA NIM: http://127.0.0.1:8001/v1/embeddings
-        |
-        v
-query vectors / passage vectors
-```
+## راه‌اندازی محلی در Windows 10
 
-ماژول `backend/app/embeddings.py` با API سازگار OpenAI در NIM صحبت می‌کند. مسیر `query` برای متن پرسش و مسیر `passage` برای قطعات سند استفاده می‌شود. کلاینت، بردارها را بر اساس `index` مرتب می‌کند، مقادیر NaN/Inf را رد می‌کند و متن/کلید را در log نمی‌نویسد.
+این بستهٔ مستقل CLI را از انتشار رسمی Ollama می‌گیریم:
 
-**محدودیت مهم:** این تغییر API تولید بردار را اضافه می‌کند؛ هنوز پایگاه برداری یا حافظه پایدار، chunking فایل‌ها، حذف/به‌روزرسانی اسناد و retrieval نهایی در این مخزن پیاده‌سازی نشده است. بنابراین تا زمان افزودن vector store و تست end-to-end، نباید ادعا شود که حافظه معنایی NOVA کامل شده است.
+~~~text
+ollama-windows-amd64.zip
+Release: v0.40.21
+SHA-256: fa72024c5efea1161a595d09838e045f2a100feb8ab0c01f4d5b3c9d92c64130
+~~~
 
-## راه‌اندازی NIM روی سیستم فعلی
+پیش از استخراج، SHA-256 باید با مقدار فوق تطبیق داده شود. سپس محتویات ZIP در مسیر برنامهٔ محلی NOVA قرار می‌گیرد و API سرویس باید روی 127.0.0.1:11434 پاسخ دهد.
 
-این بخش عمداً به‌عنوان دستور نصب برای Windows 10 + RTX 3060 Ti ارائه نمی‌شود، زیرا پیش‌نیازهای رسمی NVIDIA NIM on WSL2 این ترکیب را پوشش نمی‌دهد. اجرای فرمان‌های Docker زیر روی سیستم فعلی توصیه نمی‌شود.
+مدل را دریافت کنید:
 
-برای اجرای رسمی NIM ابتدا باید سیستم به یک پیکربندی پشتیبانی‌شده برسد؛ سپس پیش‌نیازهای WSL2، درایور NVIDIA، runtime کانتینر و مدل/مجوزهای دقیق نسخهٔ 2.5.0 از مستندات NVIDIA دوباره بررسی شوند. حتی در آن شرایط نیز شناسهٔ مدل سرو‌شده باید با خروجی `/v1/models` تطبیق داده شود.
-
-## جایگزین پیشنهادی برای Windows 10: Ollama + BGE-M3
-
-Ollama مدل `bge-m3` را با API محلی `POST http://127.0.0.1:11434/api/embed` ارائه می‌کند. روی دستگاهی که Ollama از قبل نصب است، پس از اتصال مجدد به رایانه می‌توان مدل را دریافت و آزمایش کرد:
-
-```powershell
+~~~powershell
 ollama pull bge-m3
-```
+~~~
 
-سپس در PowerShell:
+تست مستقیم:
 
-```powershell
+~~~powershell
 $body = @{
   model = "bge-m3"
   input = @("این یک آزمون بازیابی معنایی فارسی برای نوا است.")
 } | ConvertTo-Json -Depth 4
 
 Invoke-RestMethod -Uri "http://127.0.0.1:11434/api/embed" -Method Post -ContentType "application/json" -Body $body
-```
+~~~
 
-این تست باید یک بردار عددی برگرداند. اجرای واقعی و کیفیت بازیابی روی دستگاه کاربر هنوز آزمایش نشده است. در این شاخه، endpoint بک‌اند فعلاً کلاینت NVIDIA NIM را پیاده‌سازی می‌کند؛ اتصال provider به Ollama باید به‌عنوان تغییر جداگانه و با تست مستقل افزوده شود، نه اینکه صرفاً نشانی endpoint عوض شود.
+پاسخ باید دارای model و آرایهٔ embeddings باشد. مقدارهای عددی، ابعاد ثابت بردار و پاسخ واقعی روی سیستم باید کنترل شوند.
 
 ## تنظیم بک‌اند NOVA
 
-در `backend/.env` (فایل محلی و خارج از Git):
+در فایل محلی و خارج از Git، backend/.env:
 
-```dotenv
+~~~dotenv
 NOVA_EMBEDDING_ENABLED=true
-NOVA_EMBEDDING_BASE_URL=http://127.0.0.1:8001/v1
-NOVA_EMBEDDING_MODEL=nvidia/llama-nemotron-embed-1b-v2
-NOVA_EMBEDDING_API_KEY=
+NOVA_EMBEDDING_PROVIDER=ollama
+NOVA_EMBEDDING_BASE_URL=http://127.0.0.1:11434
+NOVA_EMBEDDING_MODEL=bge-m3
 NOVA_EMBEDDING_TIMEOUT_SECONDS=60
 NOVA_EMBEDDING_MAX_BATCH=4
-```
+~~~
 
-NIM محلی به Bearer key جداگانه نیاز ندارد؛ در استفاده از سرویس میزبانی‌شده/HTTPS، کلید ارائه‌دهنده را فقط در secret محیط بک‌اند بگذارید.
+سپس بک‌اند را اجرا کنید. endpoint احراز‌شده:
+- POST /v1/embeddings
+- body با input و input_type=query برای پرسش
+- برای index کردن سند از input_type=passage استفاده کنید.
 
-سپس بک‌اند را طبق `backend/README_FA.md` اجرا کنید. API عمومی NOVA به endpoint احراز‌شده زیر دسترسی دارد:
+Ollama در هر دو حالت query/passage از همان endpoint dense embedding استفاده می‌کند؛ input_type در قرارداد NOVA حفظ شده تا در صورت تعویض provider سازگار باقی بماند.
 
-- `POST /v1/embeddings`
-- body: `{"input":["متن پرسش"],"input_type":"query"}`
-- برای index کردن سند از `"input_type":"passage"` استفاده کنید.
+## وضعیت تکمیل و محدودیت‌ها
 
-این endpoint از Bearer token فعلی NOVA استفاده می‌کند؛ این token فعلاً مدل احراز هویت ساده توسعه است، نه سامانه حساب کاربری چندکاربره. آن را در وب‌سایت عمومی یا APK قرار ندهید.
+این شاخه تولید بردار را برای هر دو provider آماده می‌کند. اما vector store، chunking اسناد، ذخیرهٔ پایدار، حذف/به‌روزرسانی اسناد و retrieval نهایی هنوز پیاده‌سازی نشده‌اند. پس از تست live مدل، مرحله بعد اضافه کردن پایگاه برداری و pipeline کامل RAG است. این PR به‌تنهایی ادعای حافظه بلندمدت کامل نمی‌کند.
 
-## آزمون
+CI با HTTP mock اجرا می‌شود و به نصب Ollama یا NIM واقعی نیاز ندارد.
 
-از پوشه `backend`:
+## منابع رسمی
 
-```bash
-pip install -r requirements.txt
-pip install pytest pytest-asyncio
-pytest -q
-```
-
-تست‌ها با HTTP mock اجرا می‌شوند و به NVIDIA NIM زنده نیاز ندارند. تست زنده باید جداگانه با `/v1/health/ready`، `/v1/models` و یک درخواست query/passage انجام شود.
-
-## مراجع رسمی
-
-- [صفحه NGC کانتینر Nemotron Embed 2.5.0](https://catalog.ngc.nvidia.com/orgs/nim/nvidia/containers/nemotron-embed/2.5.0)
-- [جدول پشتیبانی GPU و مدل‌ها](https://docs.nvidia.com/nim/nemo-retriever/embedding/latest/support-matrix.html)
-- [راهنمای راه‌اندازی و اجرای NIM](https://docs.nvidia.com/nim/nemo-retriever/embedding/latest/getting-started.html)
-- [قرارداد API و input_type](https://docs.nvidia.com/nim/nemo-retriever/embedding/latest/use-the-api-openai.html)
+- https://github.com/ollama/ollama/blob/main/docs/windows.mdx
+- https://docs.ollama.com/api/embed
+- https://ollama.com/library/bge-m3
+- https://github.com/ollama/ollama/releases/expanded_assets/v0.40.21
+- https://docs.nvidia.com/nim/nemo-retriever/embedding/latest/support-matrix.html

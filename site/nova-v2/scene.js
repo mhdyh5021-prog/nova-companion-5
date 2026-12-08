@@ -32,7 +32,8 @@ if (stage && canvas) {
     let disposed = false;
     let currentY = 0;
     let targetY = 0;
-    let currentX = 0;
+    let currentX = STOPS[0].x;
+    let targetX = STOPS[0].x;
     let pointerX = 0;
     let pointerY = 0;
     let targetPointerX = 0;
@@ -362,6 +363,28 @@ if (stage && canvas) {
       function updateScrollTarget() {
         scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
         targetY = -scrollProgress * WORLD_LENGTH;
+        const travel = -targetY;
+        if (groups.length < 2 || travel <= -groups[0].group.position.y) {
+          targetX = groups[0]?.group.position.x ?? STOPS[0].x;
+          return;
+        }
+        const last = groups[groups.length - 1].group;
+        if (travel >= -last.position.y) {
+          targetX = last.position.x;
+          return;
+        }
+        for (let index = 0; index < groups.length - 1; index += 1) {
+          const left = groups[index].group;
+          const right = groups[index + 1].group;
+          const start = -left.position.y;
+          const end = -right.position.y;
+          if (travel >= start && travel <= end) {
+            const amount = (travel - start) / Math.max(0.001, end - start);
+            const eased = amount * amount * (3 - 2 * amount);
+            targetX = THREE.MathUtils.lerp(left.position.x, right.position.x, eased);
+            break;
+          }
+        }
       }
 
       function updatePointer(event) {
@@ -399,11 +422,12 @@ if (stage && canvas) {
         const delta = Math.min(clock.getDelta(), 0.05);
         const time = clock.elapsedTime;
         currentY += (targetY - currentY) * (compact ? 0.052 : 0.038);
+        currentX += (targetX - currentX) * (compact ? 0.045 : 0.032);
         pointerX += (targetPointerX - pointerX) * 0.035;
         pointerY += (targetPointerY - pointerY) * 0.035;
 
-        camera.position.set(pointerX * 0.38, currentY + 0.12 + pointerY * 0.22, 9.2 - Math.sin(scrollProgress * Math.PI) * 0.55);
-        camera.lookAt(pointerX * 0.18, currentY - 0.12, -0.6);
+        camera.position.set(currentX + pointerX * 0.32, currentY + 0.12 + pointerY * 0.22, 9.2 - Math.sin(scrollProgress * Math.PI) * 0.55);
+        camera.lookAt(currentX * 0.92 + pointerX * 0.16, currentY - 0.12, -0.6);
         camera.rotation.z = -pointerX * 0.018;
 
         for (const { group } of groups) {

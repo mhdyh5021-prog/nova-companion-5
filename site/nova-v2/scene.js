@@ -28,6 +28,8 @@ if (stage && canvas) {
     const listeners = new AbortController();
     let renderer;
     let resizeObserver;
+    let intersectionObserver;
+    let worldVisible = true;
     let animationFrame = 0;
     let disposed = false;
     let currentY = 0;
@@ -416,7 +418,7 @@ if (stage && canvas) {
       const clock = new THREE.Clock();
       function draw() {
         animationFrame = 0;
-        if (disposed || document.hidden) return;
+        if (disposed || document.hidden || !worldVisible) return;
         animationFrame = requestAnimationFrame(draw);
         const delta = Math.min(clock.getDelta(), 0.05);
         const time = clock.elapsedTime;
@@ -441,8 +443,16 @@ if (stage && canvas) {
       }
 
       const start = () => {
-        if (!animationFrame && !document.hidden && !disposed) draw();
+        if (!animationFrame && !document.hidden && !disposed && worldVisible) draw();
       };
+      if ('IntersectionObserver' in window) {
+        intersectionObserver = new IntersectionObserver((entries) => {
+          worldVisible = entries.some((entry) => entry.isIntersecting);
+          if (worldVisible) start();
+          else stop();
+        }, { threshold: 0 });
+        intersectionObserver.observe(stage);
+      }
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) stop();
         else start();
@@ -459,6 +469,7 @@ if (stage && canvas) {
         stop();
         listeners.abort();
         resizeObserver?.disconnect();
+        intersectionObserver?.disconnect();
         if (resizeFrame) cancelAnimationFrame(resizeFrame);
         renderer.dispose();
         scene.traverse((object) => {

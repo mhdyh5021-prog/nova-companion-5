@@ -1,8 +1,8 @@
-"""NVIDIA NeMo Retriever / NIM embedding client for Nova.
+"""Local Ollama or NVIDIA NIM embedding provider for Nova.
 
-The NIM endpoint is configured by trusted server-side environment variables.
-User input is sent only to that configured endpoint; this module never logs
-source text, API keys, or upstream response bodies.
+Provider URLs and credentials are trusted server-side environment settings.
+User input cannot select a URL, provider or model, and request text/secrets are
+never logged. Ollama HTTP is restricted to loopback; remote NIM must use HTTPS.
 """
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx
-
 
 EmbeddingInputType = Literal["query", "passage"]
 
@@ -32,8 +31,28 @@ def is_embedding_enabled() -> bool:
     }
 
 
+def _is_loopback_http(url: str) -> bool:
+    try:
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme != "http"
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+        ):
+            return False
+        host = parsed.hostname.lower()
+        if host == "localhost":
+            return True
+        return ipaddress.ip_address(host).is_loopback
+    except (ValueError, TypeError):
+        return False
+
+
 def is_safe_embedding_base_url(url: str) -> bool:
-    """Allow HTTPS remote endpoints or HTTP loopback endpoints only."""
+    """Allow HTTPS remote NIM endpoints or HTTP loopback endpoints."""
     try:
         parsed = urlsplit(url)
         if (
@@ -46,30 +65,37 @@ def is_safe_embedding_base_url(url: str) -> bool:
             return False
         if parsed.scheme == "https":
             return True
-        if parsed.scheme != "http":
-            return False
-        host = parsed.hostname.lower()
-        if host == "localhost":
-            return True
-        return ipaddress.ip_address(host).is_loopback
+        return _is_loopback_http(url)
     except (ValueError, TypeError):
         return False
 
 
-def _provider_config() -> tuple[str, str, str, float, int]:
+def _provider_config() -> tuple[str, str, str, str, float, int]:
     if not is_embedding_enabled():
         raise EmbeddingConfigurationError("Embedding service is disabled.")
 
-    base_url = os.getenv(
-        "NOVA_EMBEDDING_BASE_URL", "http://127.0.0.1:8001/v1"
-    ).strip().rstrip("/")
-    model = os.getenv(
-        "NOVA_EMBEDDING_MODEL", "nvidia/llama-nemotron-embed-1b-v2"
-    ).strip()
+    provider = os.getenv("NOVA_EMBEDDING_PROVIDER", "ollama").strip().lower()
+    if provider not in {"ollama", "nim"}:
+        raise EmbeddingConfigurationError("Embedding provider is not supported.")
+
+    default_url = (
+        "http://127.0.0.1:11434"
+        if provider == "ollama"
+        else "http://127.0.0.1:8001/v1"
+    )
+    default_model = (
+        "bge-m3"
+        if provider == "ollama"
+        else "nvidia/llama-nemotron-embed-1b-v2"
+    )
+    base_url = os.getenv("NOVA_EMBEDDING_BASE_URL", default_url).strip().rstrip("/")
+    model = os.getenv("NOVA_EMBEDDING_MODEL", default_model).strip()
     api_key = os.getenv("NOVA_EMBEDDING_API_KEY", "").strip()
 
     if not is_safe_embedding_base_url(base_url):
         raise EmbeddingConfigurationError("Embedding endpoint URL is not allowed.")
+    if provider == "ollama" and not _is_loopback_http(base_url):
+        raise EmbeddingConfigurationError("Ollama must be bound to a local loopback address.")
     if not model:
         raise EmbeddingConfigurationError("Embedding model is not configured.")
 
@@ -81,25 +107,18 @@ def _provider_config() -> tuple[str, str, str, float, int]:
 
     if not 5 <= timeout <= 180 or not 1 <= max_batch <= 16:
         raise EmbeddingConfigurationError("Embedding limits are outside allowed bounds.")
-    return base_url, model, api_key, timeout, max_batch
+    return provider, base_url, model, api_key, timeout, max_batch
 
 
-def _validate_response(data: object, expected_count: int) -> list[list[float]]:
-    if not isinstance(data, list) or len(data) != expected_count:
+def _validate_dense_vectors(vectors: object, expected_count: int) -> list[list[float]]:
+    if not isinstance(vectors, list) or len(vectors) != expected_count:
         raise EmbeddingProviderError("Embedding provider returned an unexpected item count.")
 
-    ordered: dict[int, list[float]] = {}
+    parsed: list[list[float]] = []
     dimension: int | None = None
-    for item in data:
-        if not isinstance(item, dict):
-            raise EmbeddingProviderError("Embedding provider returned malformed data.")
-        index = item.get("index")
-        vector = item.get("embedding")
-        if type(index) is not int or index < 0 or index >= expected_count or index in ordered:
-            raise EmbeddingProviderError("Embedding provider returned invalid item indexes.")
+    for vector in vectors:
         if not isinstance(vector, list) or not vector:
             raise EmbeddingProviderError("Embedding provider returned an empty vector.")
-
         parsed_vector: list[float] = []
         for value in vector:
             if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -108,16 +127,32 @@ def _validate_response(data: object, expected_count: int) -> list[list[float]]:
             if not math.isfinite(number):
                 raise EmbeddingProviderError("Embedding provider returned non-finite values.")
             parsed_vector.append(number)
-
         if dimension is None:
             dimension = len(parsed_vector)
         elif len(parsed_vector) != dimension:
             raise EmbeddingProviderError("Embedding provider returned inconsistent dimensions.")
-        ordered[index] = parsed_vector
+        parsed.append(parsed_vector)
+    return parsed
 
-    if set(ordered) != set(range(expected_count)):
+
+def _validate_nim_response(data: object, expected_count: int) -> list[list[float]]:
+    if not isinstance(data, list) or len(data) != expected_count:
+        raise EmbeddingProviderError("Embedding provider returned an unexpected item count.")
+
+    indexed: dict[int, list[float]] = {}
+    for item in data:
+        if not isinstance(item, dict):
+            raise EmbeddingProviderError("Embedding provider returned malformed data.")
+        index = item.get("index")
+        if type(index) is not int or index < 0 or index >= expected_count or index in indexed:
+            raise EmbeddingProviderError("Embedding provider returned invalid item indexes.")
+        indexed[index] = _validate_dense_vectors([item.get("embedding")], 1)[0]
+
+    if set(indexed) != set(range(expected_count)):
         raise EmbeddingProviderError("Embedding provider omitted one or more vectors.")
-    return [ordered[index] for index in range(expected_count)]
+    vectors = [indexed[index] for index in range(expected_count)]
+    _validate_dense_vectors(vectors, expected_count)
+    return vectors
 
 
 async def create_embeddings(
@@ -126,8 +161,13 @@ async def create_embeddings(
     *,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> tuple[str, list[list[float]]]:
-    """Create query or passage vectors through the configured NIM endpoint."""
-    base_url, model, api_key, timeout, max_batch = _provider_config()
+    """Create dense query or passage vectors through the configured provider.
+
+    Ollama's /api/embed accepts a batch of strings and returns an ordered
+    embeddings array. It has no query/passage mode; Nova retains that distinction
+    in its own API contract for providers that support it, such as NIM.
+    """
+    provider, base_url, model, api_key, timeout, max_batch = _provider_config()
 
     if not 1 <= len(texts) <= max_batch:
         raise EmbeddingConfigurationError("Embedding batch size is outside the configured limit.")
@@ -140,12 +180,17 @@ async def create_embeddings(
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
 
-    body = {
-        "model": model,
-        "input": texts,
-        "input_type": input_type,
-        "encoding_format": "float",
-    }
+    if provider == "ollama":
+        endpoint = f"{base_url}/api/embed"
+        body = {"model": model, "input": texts, "truncate": True}
+    else:
+        endpoint = f"{base_url}/embeddings"
+        body = {
+            "model": model,
+            "input": texts,
+            "input_type": input_type,
+            "encoding_format": "float",
+        }
 
     try:
         async with httpx.AsyncClient(
@@ -153,11 +198,7 @@ async def create_embeddings(
             follow_redirects=False,
             transport=transport,
         ) as client:
-            response = await client.post(
-                f"{base_url}/embeddings",
-                json=body,
-                headers=headers,
-            )
+            response = await client.post(endpoint, json=body, headers=headers)
             response.raise_for_status()
             payload = response.json()
     except httpx.TimeoutException:
@@ -167,7 +208,12 @@ async def create_embeddings(
 
     if not isinstance(payload, dict):
         raise EmbeddingProviderError("Embedding provider returned an invalid response.")
-    vectors = _validate_response(payload.get("data"), len(texts))
+
+    if provider == "ollama":
+        vectors = _validate_dense_vectors(payload.get("embeddings"), len(texts))
+    else:
+        vectors = _validate_nim_response(payload.get("data"), len(texts))
+
     served_model = payload.get("model")
     if not isinstance(served_model, str) or not served_model.strip():
         served_model = model

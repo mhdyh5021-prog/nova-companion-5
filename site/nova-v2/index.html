@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#09070f">
+  <meta name="color-scheme" content="dark">
   <meta name="description" content="NOVA Companion؛ اکوسیستم هوش مصنوعی شخصی برای گفتگو، حافظه، توسعه نرم‌افزار، ساخت مدل و اجرای هوشمند چندسکویی.">
   <link rel="icon" href="../nova-icon.svg" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -11,18 +12,19 @@
   <title>NOVA — Beyond a Companion</title>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">پرش به محتوای اصلی</a>
   <div class="grain" aria-hidden="true"></div>
   <div class="read-progress" aria-hidden="true"><span id="readProgress"></span></div>
   <header class="topbar">
     <a class="wordmark" href="#home" aria-label="NOVA home"><span class="mark">N</span><span class="wordmark-copy"><b>NOVA</b><small>PERSONAL AI ECOSYSTEM</small></span></a>
-    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-label="باز کردن منو">☰</button>
-    <nav class="navigation" id="navigation">
+    <button class="menu-toggle" id="menuToggle" type="button" aria-controls="navigation" aria-expanded="false" aria-label="باز کردن منو">☰</button>
+    <nav class="navigation" id="navigation" aria-label="پیمایش اصلی">
       <a href="#vision">چشم‌انداز</a><a href="#systems">سیستم‌ها</a><a href="#factory">کارخانه هوش مصنوعی</a><a href="#architecture">معماری</a><a href="#status">وضعیت ساخت</a>
     </nav>
     <a class="top-cta" href="../index.html">ورود به Workspace <span>↗</span></a>
   </header>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <section class="hero" id="home">
       <div class="hero-orbit-label label-a">NOVA CORE / 001</div>
       <div class="hero-orbit-label label-b">INTELLIGENCE IN MOTION</div>
@@ -36,8 +38,16 @@
         </div>
         <div class="hero-footnote"><span><b></b> HYBRID · LOCAL + CLOUD</span><span>BUILT TO EVOLVE</span></div>
       </div>
-      <div class="scene-wrap">
-        <canvas id="novaScene" aria-label="هسته سه‌بعدی تعاملی نوا"></canvas>
+      <div class="scene-wrap" data-scene-state="fallback">
+        <div class="scene-fallback" aria-hidden="true">
+          <div class="scene-fallback-core">
+            <span class="scene-fallback-ring ring-a"></span>
+            <span class="scene-fallback-ring ring-b"></span>
+            <span class="scene-fallback-ring ring-c"></span>
+            <i class="scene-fallback-node node-a"></i><i class="scene-fallback-node node-b"></i><i class="scene-fallback-node node-c"></i>
+          </div>
+        </div>
+        <canvas id="novaScene" role="img" aria-label="هسته سه‌بعدی تعاملی نوا">هستهٔ سه‌بعدی نُوا؛ نمایی تزئینی از فضای دیجیتال نُوا.</canvas>
         <div class="scene-caption"><span class="scene-dot"></span><span>NOVA / NEURAL CORE</span><small>PROCEDURAL 3D EXPERIENCE</small></div>
       </div>
       <div class="hero-bottom"><span>SCROLL TO EXPLORE</span><span>01 — 05</span></div>

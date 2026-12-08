@@ -104,7 +104,7 @@
     particleGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
     const particles=new THREE.Points(particleGeo,new THREE.PointsMaterial({color:cyan,size:.018,transparent:true,opacity:.68}));
     rig.add(particles);
-    let targetX=0,targetY=0,lookX=0,lookY=0,state='idle',frame=0,raf=0,running=false;
+    let targetX=0,targetY=0,lookX=0,lookY=0,state='idle',frame=0,raf=0,running=false,contextLost=false;
     const onMove=e=>{
       const rect=root.getBoundingClientRect();
       targetY=((e.clientX-rect.left)/rect.width-.5)*.5;
@@ -134,7 +134,7 @@
       renderer.render(scene,camera);
     }
     const startAnimation=()=>{
-      if(running||reduced||document.hidden)return;
+      if(running||reduced||document.hidden||contextLost)return;
       running=true;
       animate();
     };
@@ -149,6 +149,7 @@
     });
     root.addEventListener('webglcontextlost',event=>{
       event.preventDefault();
+      contextLost=true;
       stopAnimation();
       root.classList.remove('nova-3d-ready');
       canvas.remove();

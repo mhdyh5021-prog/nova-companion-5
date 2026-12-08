@@ -8,6 +8,7 @@ import '../../models/ai_provider.dart';
 import '../theme.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/nova_orb.dart';
+import '../widgets/nova_avatar_stage.dart';
 import 'settings_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -215,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Row(
           children: [
-            NovaOrb(size: 72, reducedMotion: controller.preferences.reducedMotion, mood: controller.busy ? 'thinking' : 'idle'),
+            NovaAvatarStage(size: 108, reducedMotion: controller.preferences.reducedMotion, mood: controller.busy ? 'thinking' : 'idle'),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

@@ -27,7 +27,7 @@
     try{
       renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
     }catch(e){canvas.remove();return;}
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
     renderer.setClearColor(0x000000,0);
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     const scene=new THREE.Scene();
@@ -119,7 +119,9 @@
     const observer=window.ResizeObserver?new ResizeObserver(resize):null;
     if(observer)observer.observe(root);else window.addEventListener('resize',resize);
     resize();
+    let pageVisible=!document.hidden;
     function animate(){
+      if(!pageVisible||reduced)return;
       raf=requestAnimationFrame(animate);frame+=.012;
       lookX+=(targetX-lookX)*.045;lookY+=(targetY-lookY)*.045;
       head.rotation.x=lookX+Math.sin(frame*.7)*.018;
@@ -134,7 +136,26 @@
     }
     root.classList.add('nova-3d-ready');
     root.dataset.avatar='3d';
-    if(!reduced)animate();else renderer.render(scene,camera);
+    const onVisibility=()=>{
+      pageVisible=!document.hidden;
+      if(!pageVisible){if(raf)cancelAnimationFrame(raf);raf=0;}
+      else if(!reduced&&!raf)animate();
+    };
+    document.addEventListener('visibilitychange',onVisibility);
+    canvas.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();
+      if(raf)cancelAnimationFrame(raf);raf=0;
+      root.classList.remove('nova-3d-ready');
+      root.dataset.avatar='fallback';
+    },false);
+    canvas.addEventListener('webglcontextrestored',()=>{
+      root.classList.add('nova-3d-ready');
+      root.dataset.avatar='3d';
+      resize();
+      if(!reduced&&pageVisible&&!raf)animate();
+      else renderer.render(scene,camera);
+    },false);
+    if(!reduced&&pageVisible)animate();else renderer.render(scene,camera);
     window.addEventListener('nova:avatar-state',e=>{
       const next=e.detail&&e.detail.state;
       if(['idle','thinking','speaking','happy'].includes(next)){

@@ -1,0 +1,242 @@
+/* NOVA spatial journey — original 3D world layer inspired by spatial storytelling. */
+.nova-world-hero {
+  isolation: isolate;
+  min-height: clamp(440px, 64svh, 650px);
+  padding: clamp(66px, 7vw, 92px) clamp(22px, 4vw, 54px) clamp(58px, 6vw, 78px);
+  border-radius: 32px;
+  border-color: rgba(167, 139, 250, .4);
+  background:
+    radial-gradient(ellipse at 18% 52%, rgba(103, 232, 249, .12), transparent 34%),
+    radial-gradient(ellipse at 78% 45%, rgba(167, 139, 250, .2), transparent 42%),
+    linear-gradient(118deg, rgba(10, 9, 17, .98), rgba(17, 13, 30, .95) 52%, rgba(8, 20, 28, .96));
+  box-shadow: 0 34px 100px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255,255,255,.1);
+  overflow: hidden;
+}
+.nova-world-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(6,6,7,.02), rgba(6,6,7,.18) 48%, rgba(6,6,7,.34));
+}
+.nova-world-hero::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  z-index: 2;
+  border: 1px solid rgba(202, 190, 255, .09);
+  border-radius: 24px;
+  pointer-events: none;
+}
+.nova-world-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none;
+  opacity: .94;
+}
+.nova-world-hero .hero-copy,
+.nova-world-hero .hero-avatar {
+  position: relative;
+  z-index: 3;
+}
+.nova-world-hero .hero-copy {
+  max-width: 690px;
+  align-self: center;
+  text-shadow: 0 3px 28px rgba(0,0,0,.32);
+}
+.nova-world-hero .hero-copy .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px;
+  border: 1px solid rgba(105, 228, 244, .23);
+  border-radius: 999px;
+  background: rgba(8, 12, 24, .55);
+  backdrop-filter: blur(14px);
+}
+.nova-world-hero .hero-copy h1 {
+  max-width: 660px;
+  margin-top: 18px;
+  font-size: clamp(32px, 4.5vw, 58px);
+  line-height: 1.28;
+  letter-spacing: -.9px;
+}
+.nova-world-hero .hero-copy p {
+  max-width: 580px;
+  color: #c5bfd7;
+  font-size: clamp(13px, 1.2vw, 15px);
+  line-height: 2;
+}
+.nova-world-hero .hero-avatar {
+  min-height: 300px;
+  transform: translateZ(30px);
+}
+.nova-world-hero .nova-holo {
+  width: min(100%, 290px);
+  filter: drop-shadow(0 0 26px rgba(103,232,249,.42)) drop-shadow(0 0 78px rgba(167,139,250,.27));
+}
+.nova-world-topline,
+.nova-world-hud {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  color: rgba(222, 220, 239, .72);
+  font: 700 9px/1.5 Inter, Tahoma, sans-serif;
+  letter-spacing: 1.7px;
+  pointer-events: none;
+}
+.nova-world-topline {
+  top: 26px;
+  left: 36px;
+  right: 36px;
+  direction: ltr;
+}
+.nova-world-topline span:last-child { color: rgba(166, 240, 124, .78); }
+.nova-world-hud {
+  bottom: 25px;
+  left: 36px;
+  right: 36px;
+  direction: ltr;
+}
+.nova-world-hud .hud-copy { display: grid; gap: 2px; }
+.nova-world-hud b { color: #d7ceff; font-size: 9px; }
+.nova-world-hud small { color: rgba(185, 184, 207, .62); font-size: 8px; letter-spacing: 1.25px; }
+.nova-world-hud .hud-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(203, 242, 255, .78);
+  font-size: 8px;
+}
+.nova-world-hud .hud-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a6f07c;
+  box-shadow: 0 0 14px #a6f07c;
+}
+.nova-world-hero[data-world="ready"] .nova-world-hud .hud-state i {
+  animation: novaSignal 2.2s ease-in-out infinite;
+}
+@keyframes novaSignal { 50% { opacity: .4; transform: scale(.7); } }
+
+.nova-world-journey {
+  display: grid;
+  grid-template-columns: minmax(190px, .7fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: center;
+  margin: 15px 0 30px;
+  padding: 16px 18px;
+  border: 1px solid rgba(167,139,250,.16);
+  border-radius: 19px;
+  background: linear-gradient(105deg, rgba(24,18,38,.78), rgba(12,18,29,.72));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 14px 36px rgba(0,0,0,.16);
+}
+.nova-world-journey-intro { display: grid; gap: 2px; }
+.nova-world-journey-intro span {
+  color: var(--cyan);
+  font: 700 8px/1.5 Inter, Tahoma, sans-serif;
+  letter-spacing: 1.8px;
+}
+.nova-world-journey-intro b { color: #f0eaff; font-size: 13px; }
+.nova-world-journey-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 8px;
+}
+.nova-world-journey-links a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid rgba(167,139,250,.12);
+  border-radius: 12px;
+  background: rgba(255,255,255,.025);
+  transition: transform .2s ease, border-color .2s ease, background .2s ease;
+}
+.nova-world-journey-links a:hover,
+.nova-world-journey-links a:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgba(105,228,244,.4);
+  background: rgba(105,228,244,.07);
+  outline: none;
+}
+.nova-world-journey-links a span {
+  grid-row: span 2;
+  color: #9c8bd5;
+  font: 700 9px/1 Inter, sans-serif;
+}
+.nova-world-journey-links a b {
+  overflow: hidden;
+  color: #e6e2f2;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nova-world-journey-links a small {
+  overflow: hidden;
+  color: #89839e;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.light .nova-world-hero {
+  background:
+    radial-gradient(ellipse at 18% 52%, rgba(103,232,249,.14), transparent 34%),
+    radial-gradient(ellipse at 78% 45%, rgba(167,139,250,.18), transparent 42%),
+    linear-gradient(118deg, #171327, #211936 52%, #10272e);
+}
+.light .nova-world-hero .hero-copy p { color: #d8d1e8; }
+.light .nova-world-journey {
+  background: linear-gradient(105deg, rgba(31,25,48,.94), rgba(18,27,42,.92));
+}
+@media (max-width: 950px) {
+  .nova-world-hero { min-height: 470px; grid-template-columns: 1fr 190px; }
+  .nova-world-hero .hero-avatar { min-height: 240px; }
+  .nova-world-journey { grid-template-columns: 1fr; gap: 10px; }
+}
+@media (max-width: 620px) {
+  .nova-world-hero {
+    min-height: 520px;
+    grid-template-columns: 1fr 112px;
+    padding: 68px 17px 58px;
+    border-radius: 22px;
+  }
+  .nova-world-hero::after { inset: 8px; border-radius: 16px; }
+  .nova-world-hero .hero-copy h1 { font-size: clamp(25px, 7vw, 34px); }
+  .nova-world-hero .hero-copy p { font-size: 11px; line-height: 1.9; }
+  .nova-world-hero .hero-avatar { min-height: 170px; }
+  .nova-world-hero .nova-holo { width: 126px; }
+  .nova-world-topline { top: 17px; left: 20px; right: 20px; font-size: 7px; }
+  .nova-world-hud { bottom: 16px; left: 20px; right: 20px; }
+  .nova-world-hud small { font-size: 7px; }
+  .nova-world-journey { padding: 14px; }
+  .nova-world-journey-links { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 390px) {
+  .nova-world-hero { grid-template-columns: 1fr; }
+  .nova-world-hero .hero-avatar {
+    position: absolute;
+    left: 0;
+    bottom: 36px;
+    width: 112px;
+    min-height: 130px;
+    opacity: .88;
+  }
+  .nova-world-hero .hero-copy { max-width: 100%; }
+  .nova-world-hero .hero-copy p { max-width: 90%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nova-world-hero *, .nova-world-journey-links a { animation: none !important; transition: none !important; }
+  .nova-world-journey-links a:hover { transform: none; }
+}

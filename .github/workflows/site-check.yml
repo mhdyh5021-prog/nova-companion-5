@@ -1,0 +1,36 @@
+name: Nova website checks
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "site/**"
+      - ".github/workflows/site-check.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - ".github/workflows/site-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  site-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check JavaScript syntax
+        run: |
+          node --check site/avatar3d.js
+          node --check site/nova-world.js
+      - name: Run spatial website tests
+        run: python -m unittest discover -s site/tests -v

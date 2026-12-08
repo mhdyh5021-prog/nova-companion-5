@@ -71,7 +71,7 @@ class NovaExperienceTests(unittest.TestCase):
     def test_scene_has_adaptive_quality_and_safe_lifecycle(self):
         scene = (ROOT / "scene.js").read_text(encoding="utf-8")
         for token in ("particleCount = compact ? 260 : 560", "pixelRatioCap = compact ? 1.15 : 1.4",
-                      "clock.getDelta()", "webglcontextlost", "AbortController", "canvas.hidden = true"):
+                      "clock.getDelta()", "webglcontextlost", "AbortController", "event.persisted", "canvas.hidden = true"):
             self.assertIn(token, scene)
 
     def test_css_delimiters(self):

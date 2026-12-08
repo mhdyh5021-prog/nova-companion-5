@@ -1,0 +1,33 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Flutter / Dart / Android build output
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+.gradle/
+.idea/
+*.iml
+*.apk
+*.aab
+NOVA_ANDROID_OUTPUT/
+
+# Signing keys and certificates
+*.jks
+*.keystore
+*.p12
+*.pfx

@@ -199,7 +199,7 @@ async def embeddings(
     request: Request,
     _: None = Depends(authenticate),
 ) -> EmbeddingResponse:
-    """Return query or passage vectors from the configured NVIDIA NIM endpoint."""
+    """Return query or passage vectors from the configured local/remote provider."""
     enforce_rate_limit(request)
     try:
         model, vectors = await create_embeddings(payload.input, payload.input_type)

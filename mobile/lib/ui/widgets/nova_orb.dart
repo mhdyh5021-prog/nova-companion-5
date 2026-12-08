@@ -71,14 +71,53 @@ class _OrbPainter extends CustomPainter {
           .createShader(Rect.fromCircle(center: center, radius: radius * 2.25));
     canvas.drawCircle(center, radius * 2.25, glow);
 
+    // Soft contact shadow gives the sphere a floating, volumetric silhouette.
+    canvas.drawCircle(
+      center.translate(radius * .12, radius * .2),
+      radius * 1.08,
+      Paint()
+        ..color = const Color(0xFF02020A).withValues(alpha: .58)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * .22),
+    );
     final sphere = Paint()
       ..shader = const RadialGradient(
-        center: Alignment(-0.35, -0.4),
-        radius: 0.9,
-        colors: [Color(0xFFE5C8FF), Color(0xFF9A59E9), Color(0xFF39205E), Color(0xFF0D0B19)],
-        stops: [0, 0.25, 0.72, 1],
+        center: Alignment(-0.42, -0.48),
+        radius: 0.96,
+        colors: [
+          Color(0xFFFFFFFF),
+          Color(0xFFE5C8FF),
+          Color(0xFFAA70F2),
+          Color(0xFF57318A),
+          Color(0xFF171126),
+        ],
+        stops: [0, 0.12, 0.34, 0.72, 1],
       ).createShader(Rect.fromCircle(center: center, radius: radius * pulse));
     canvas.drawCircle(center, radius * pulse, sphere);
+
+    // Specular highlight and a subtle illuminated rim.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center.translate(-radius * .28, -radius * .43),
+        width: radius * .52,
+        height: radius * .2,
+      ),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [Colors.white.withValues(alpha: .7), Colors.white.withValues(alpha: 0)],
+        ).createShader(Rect.fromCenter(
+          center: center.translate(-radius * .28, -radius * .43),
+          width: radius * .52,
+          height: radius * .2,
+        )),
+    );
+    canvas.drawCircle(
+      center,
+      radius * pulse,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.shortestSide * .012
+        ..color = NovaTheme.purple.withValues(alpha: .5),
+    );
 
     final orbitPaint = Paint()
       ..style = PaintingStyle.stroke

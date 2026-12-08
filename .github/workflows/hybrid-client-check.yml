@@ -2,7 +2,7 @@ name: Nova Hybrid Client Checks
 
 on:
   push:
-    branches: [feature/secure-ai-backend-foundation]
+    branches: [main, maintenance/full-project-hardening-2026-12]
     paths:
       - "desktop/**"
       - ".github/workflows/hybrid-client-check.yml"

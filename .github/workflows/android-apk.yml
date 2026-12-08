@@ -81,7 +81,7 @@ jobs:
           }
           $output = Join-Path $env:GITHUB_WORKSPACE 'NOVA_ANDROID_OUTPUT'
           New-Item -ItemType Directory -Force -Path $output | Out-Null
-          $apkDirs = @((Join-Path $env:NOVA_MOBILE_DIR 'build/app/outputs/flutter-apk'), $output)
+          $apkDirs = @((Join-Path $env:NOVA_MOBILE_DIR 'build/app/outputs/flutter-apk'), (Join-Path $env:NOVA_MOBILE_DIR 'NOVA_ANDROID_OUTPUT'), $output)
           $apk = Get-ChildItem -Path $apkDirs -Recurse -Filter '*.apk' -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $apk) { throw 'Build finished without producing an APK.' }
           $canonical = Join-Path $output 'Nova_Companion_5.0_Android_arm64_Debug.apk'
@@ -126,6 +126,7 @@ jobs:
           name: Nova_Companion_5.0_Android_Build_Diagnostics
           path: |
             NOVA_ANDROID_OUTPUT/BUILD_ANDROID_REPORT.txt
-            mobile/build/reports/**
+            '**/NOVA_ANDROID_OUTPUT/**'
+            '**/build/reports/**'
           if-no-files-found: warn
           retention-days: 14

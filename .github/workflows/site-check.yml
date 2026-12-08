@@ -32,5 +32,7 @@ jobs:
         run: |
           node --check site/avatar3d.js
           node --check site/nova-world.js
+          node --check site/nova-v2/app.js
+          node --input-type=module --check < site/nova-v2/scene.js
       - name: Run spatial website tests
         run: python -m unittest discover -s site/tests -v

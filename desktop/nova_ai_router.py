@@ -61,7 +61,9 @@ def _is_cloud_url(url: str) -> bool:
             and bool(parsed.hostname)
             and not parsed.username
             and not parsed.password
+            and not parsed.query
             and not parsed.fragment
+            and (parsed.port is None or 1 <= parsed.port <= 65535)
         )
     except ValueError:
         return False
@@ -130,7 +132,7 @@ def _cloud_chat(messages: list[dict[str, str]], endpoint: str, token: str,
                 timeout: float, max_tokens: int, temperature: float) -> ChatResult:
     if not _is_cloud_url(endpoint):
         raise NovaAIError("آدرس بک‌اند ابری باید HTTPS باشد.")
-    if len(token) < 32:
+    if len(token) < 32 or not token.isascii() or any(ch.isspace() for ch in token):
         raise NovaAIError("توکن بک‌اند ابری تنظیم نشده یا معتبر نیست.")
     data = _post_json(
         endpoint,

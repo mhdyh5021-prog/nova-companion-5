@@ -7,6 +7,10 @@
 
   const host = document.querySelector('.nova-world-hero');
   if (!host) return;
+  if (!window.WebGLRenderingContext) {
+    host.dataset.world = 'fallback';
+    return;
+  }
 
   const reducedMotion = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;

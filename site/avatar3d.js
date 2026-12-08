@@ -150,6 +150,8 @@
     root.addEventListener('webglcontextlost',event=>{
       event.preventDefault();
       stopAnimation();
+      root.classList.remove('nova-3d-ready');
+      canvas.remove();
       root.dataset.avatar='fallback';
     });
     root.classList.add('nova-3d-ready');

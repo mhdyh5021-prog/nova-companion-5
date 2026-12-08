@@ -28,13 +28,13 @@
 
 ## اتصال Embedding
 
-برای Windows 10 + RTX 3060 Ti، مسیر پیشنهادی Ollama بومی ویندوز + مدل bge-m3 است. در .env این مقادیر را تنظیم کنید:
+برای Windows 10 + RTX 3060 Ti، مسیر پیشنهادی Ollama بومی ویندوز + مدل embeddinggemma-2:270m است. در .env این مقادیر را تنظیم کنید:
 
 ~~~dotenv
 NOVA_EMBEDDING_ENABLED=true
 NOVA_EMBEDDING_PROVIDER=ollama
 NOVA_EMBEDDING_BASE_URL=http://127.0.0.1:11434
-NOVA_EMBEDDING_MODEL=bge-m3
+NOVA_EMBEDDING_MODEL=embeddinggemma-2:270m
 NOVA_EMBEDDING_MAX_BATCH=4
 ~~~
 

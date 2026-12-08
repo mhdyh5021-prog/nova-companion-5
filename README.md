@@ -47,6 +47,7 @@ Workflow این مراحل را اجرا می‌کند:
 - [راهنمای ساخت APK در GitHub](BUILD_ANDROID_ON_GITHUB_FA.md)
 - [گزارش آزمون و محدودیت‌ها](MOBILE_TEST_REPORT_FA.md)
 - [گزارش بررسی سورس](AUDIT_REPORT_FA.md)
+- [مشخصات چت، جست‌وجو و تحلیل عمیق](CHAT_SEARCH_DEEP_MODES_SPEC_FA.md)
 
 ## امنیت و انتشار
 

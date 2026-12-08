@@ -65,7 +65,10 @@
       clearcoat: 1,
       clearcoatRoughness: 0.04,
       emissive: 0x1b1030,
-      emissiveIntensity: 0.3
+      emissiveIntensity: 0.3,
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false
     });
     const core = new THREE.Mesh(
       new THREE.SphereGeometry(0.92, 96, 96),
@@ -86,7 +89,7 @@
       innerMaterial
     );
     innerForm.rotation.set(0.52, 0.22, 0.14);
-    innerForm.scale.setScalar(0.82);
+    innerForm.scale.setScalar(1.28);
     world.add(innerForm);
 
     const shell = new THREE.Mesh(

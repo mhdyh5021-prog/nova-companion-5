@@ -2,7 +2,9 @@ name: Nova Hybrid Client Checks
 
 on:
   push:
-    branches: [feature/secure-ai-backend-foundation]
+    branches:
+      - main
+      - stabilization/nova-personal-assistant
     paths:
       - "desktop/**"
       - ".github/workflows/hybrid-client-check.yml"
@@ -16,7 +18,7 @@ permissions:
 
 jobs:
   desktop-router:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

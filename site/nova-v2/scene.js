@@ -250,6 +250,13 @@ if (stage && canvas) {
       observer.observe(stage);
       document.addEventListener('visibilitychange', () => document.hidden ? stop() : start(), { signal: abort.signal });
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); showFallback(); }, { signal: abort.signal });
+      canvas.addEventListener('webglcontextrestored', () => {
+        if (disposed) return;
+        canvas.hidden = false;
+        stage.dataset.sceneState = 'ready';
+        resize();
+        start();
+      }, { signal: abort.signal });
       window.addEventListener('pagehide', e => e.persisted ? stop() : cleanup(), { signal: abort.signal });
       window.addEventListener('pageshow', () => { if (!disposed) { resize(); start(); } }, { signal: abort.signal });
 

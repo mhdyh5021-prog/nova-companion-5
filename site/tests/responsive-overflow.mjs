@@ -34,7 +34,7 @@ try {
             transform: style.transform === 'none' ? '' : style.transform,
           };
         })
-        .filter((item) => item.width > 0 && (item.right > innerWidth + 1 || item.left < -innerWidth))
+        .filter((item) => item.width > 0 && (item.right > innerWidth + 1 || item.left < -1))
         .sort((a, b) => b.right - a.right)
         .slice(0, 12);
 

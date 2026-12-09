@@ -78,8 +78,8 @@ class NovaExperienceTests(unittest.TestCase):
         self.assertIn("object-src 'none'", html)
         self.assertIn("base-uri 'self'", html)
         self.assertIn('name="referrer" content="strict-origin-when-cross-origin"', html)
-        self.assertNotRegex(html, r"<script(?![^>]*\\bsrc=)[^>]*>")
-        self.assertNotRegex(html, r"\\son[a-z]+\\s*=")
+        self.assertNotRegex(html, r"<script(?![^>]*\bsrc=)[^>]*>")
+        self.assertNotRegex(html, r"\son[a-z]+\s*=")
         for marker in ("eval(", "new Function", "innerHTML", "document.write"):
             self.assertNotIn(marker, app + scene)
 

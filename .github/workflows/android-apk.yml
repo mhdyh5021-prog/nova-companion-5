@@ -59,6 +59,7 @@ jobs:
 
       - name: Verify Flutter and Dart toolchain
         shell: pwsh
+        working-directory: ${{ env.NOVA_MOBILE_DIR }}
         run: |
           $ErrorActionPreference = 'Stop'
           flutter --version

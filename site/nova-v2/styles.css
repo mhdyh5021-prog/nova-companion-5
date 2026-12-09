@@ -528,3 +528,20 @@ main{z-index:2}
  .scene-wrap:after{display:none}
  .system-card,.platform-grid article{transform:none!important;transition:none!important}
 }
+
+/* Responsive viewport guard: keep decorative 3D layers inside the mobile layout viewport. */
+html{
+  overflow-x:clip;
+}
+body{
+  overflow-x:clip;
+}
+@media(max-width:700px){
+  .world-stage,
+  .hero{
+    max-width:100%;
+  }
+  .scene-wrap{
+    max-width:100%;
+  }
+}

@@ -68,12 +68,29 @@ class NovaExperienceTests(unittest.TestCase):
         self.assertIn(".world-fallback-orb", css)
         self.assertIn(":focus-visible", css)
 
+
+    def test_security_policy_and_safe_browser_surface(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        app = (ROOT / "app.js").read_text(encoding="utf-8")
+        scene = (ROOT / "scene.js").read_text(encoding="utf-8")
+        self.assertIn("Content-Security-Policy", html)
+        self.assertIn("default-src 'self'", html)
+        self.assertIn("object-src 'none'", html)
+        self.assertIn("base-uri 'self'", html)
+        self.assertIn('name="referrer" content="strict-origin-when-cross-origin"', html)
+        script_tags = re.findall(r"<script[^>]*>", html, re.IGNORECASE)
+        self.assertTrue(script_tags, "No script elements were found")
+        self.assertTrue(all(" src=" in tag.lower() for tag in script_tags), "Every script tag must load an external local file")
+        self.assertNotRegex(html, r"\son[a-z]+\s*=")
+        for marker in ("eval(", "new Function", "innerHTML", "document.write"):
+            self.assertNotIn(marker, app + scene)
+
     def test_scene_is_a_spatial_sci_fi_environment(self):
         scene = (ROOT / "scene.js").read_text(encoding="utf-8")
         for token in ("PerspectiveCamera", "TorusGeometry", "PointLight",
                       "MeshPhysicalMaterial", "iridescence: 1", "CylinderGeometry",
                       "stationNames", "camera.lookAt", "BufferGeometry",
-                      "prefers-reduced-motion", "webglcontextlost",
+                      "prefers-reduced-motion", "webglcontextlost", "webglcontextrestored",
                       "ResizeObserver", "IntersectionObserver"):
             self.assertIn(token, scene)
 

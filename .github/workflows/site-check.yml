@@ -36,3 +36,18 @@ jobs:
           node --input-type=module --check < site/nova-v2/scene.js
       - name: Run spatial website tests
         run: python -m unittest discover -s site/tests -v
+      - name: Install browser test runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run local website
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 >/tmp/nova-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/site/nova-v2/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/nova-http.log
+          exit 1
+      - name: Check responsive viewport overflow in Chromium
+        run: node site/tests/responsive-overflow.mjs

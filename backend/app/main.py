@@ -19,6 +19,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, field_validator
 
+from .embeddings import (
+    EmbeddingConfigurationError,
+    EmbeddingProviderError,
+    create_embeddings,
+)
+
 load_dotenv()
 
 APP_ENV = os.getenv("NOVA_ENV", "production").strip().lower()
@@ -35,7 +41,7 @@ ALLOWED_ORIGINS = [
 
 app = FastAPI(
     title="Nova Companion API",
-    version="0.1.0",
+    version="0.2.0",
     docs_url="/docs" if APP_ENV == "development" else None,
     redoc_url=None,
 )
@@ -71,6 +77,28 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     model: str
+
+
+class EmbeddingRequest(BaseModel):
+    input: list[str] = Field(min_length=1, max_length=16)
+    input_type: Literal["query", "passage"] = "query"
+
+    @field_validator("input")
+    @classmethod
+    def validate_embedding_texts(cls, values: list[str]) -> list[str]:
+        if any(not value.strip() or len(value) > 6000 for value in values):
+            raise ValueError("Each input must contain 1–6000 non-blank characters")
+        return values
+
+
+class EmbeddingVector(BaseModel):
+    index: int
+    embedding: list[float]
+
+
+class EmbeddingResponse(BaseModel):
+    model: str
+    data: list[EmbeddingVector]
 
 
 def provider_url_is_safe(url: str) -> bool:
@@ -163,3 +191,33 @@ async def chat(
         raise HTTPException(status_code=502, detail="AI provider request failed") from None
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
         raise HTTPException(status_code=502, detail="Invalid response from AI provider") from None
+
+
+@app.post("/v1/embeddings", response_model=EmbeddingResponse)
+async def embeddings(
+    payload: EmbeddingRequest,
+    request: Request,
+    _: None = Depends(authenticate),
+) -> EmbeddingResponse:
+    """Return query or passage vectors from the configured local/remote provider."""
+    enforce_rate_limit(request)
+    try:
+        model, vectors = await create_embeddings(payload.input, payload.input_type)
+    except EmbeddingConfigurationError:
+        raise HTTPException(
+            status_code=503,
+            detail="Embedding service is disabled or not configured",
+        ) from None
+    except EmbeddingProviderError:
+        raise HTTPException(
+            status_code=502,
+            detail="Embedding provider request failed",
+        ) from None
+
+    return EmbeddingResponse(
+        model=model,
+        data=[
+            EmbeddingVector(index=index, embedding=vector)
+            for index, vector in enumerate(vectors)
+        ],
+    )
